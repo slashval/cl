@@ -1,0 +1,34 @@
+# Build artifacts
+engine/build/
+tools/chrome_tools_qt/build/
+*.o
+*.so
+*.a
+*.dylib
+CMakeCache.txt
+CMakeFiles/
+cmake_install.cmake
+Makefile
+build.ninja
+.ninja_deps
+.ninja_log
+
+# User projects & personal game files
+projects/
+game/
+
+# Local runtime config & logs
+GemRB.cfg
+*.log
+*.tmp
+*.bak
+
+# Python & IDE caches
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.vscode/
+.idea/
+*.swp
+*~

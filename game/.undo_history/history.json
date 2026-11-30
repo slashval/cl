@@ -65,6 +65,39 @@
           "after": "570d743c096a004a954ee08106b3e4893925643b"
         }
       ]
+    },
+    {
+      "op": "script_save",
+      "label": "Save Script",
+      "changes": [
+        {
+          "rel": "gui/MessageWindow.py",
+          "before": "570d743c096a004a954ee08106b3e4893925643b",
+          "after": "0577d6899bb83c5c5e31404c23a317a6e0e62ccc"
+        }
+      ]
+    },
+    {
+      "op": "script_save",
+      "label": "Save Script",
+      "changes": [
+        {
+          "rel": "gui/MessageWindow.py",
+          "before": "dbaa20a5fa78c5034cee4ac7836b4492829d5f00",
+          "after": "07949db48d7c392896f73e82a36f6c3d03c27084"
+        }
+      ]
+    },
+    {
+      "op": "script_save",
+      "label": "Save Script",
+      "changes": [
+        {
+          "rel": "gui/MessageWindow.py",
+          "before": "9714c12d8f21f27f69252fc6bdf01ccca73f5df7",
+          "after": "570d743c096a004a954ee08106b3e4893925643b"
+        }
+      ]
     }
   ],
   "redo": []
