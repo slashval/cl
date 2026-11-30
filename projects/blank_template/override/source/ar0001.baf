@@ -1,7 +1,0 @@
-// Blank Area Script Template
-IF
-	OnCreation()
-THEN
-	RESPONSE #100
-		SetGlobal("MODULE_STARTED","GLOBAL",1)
-END

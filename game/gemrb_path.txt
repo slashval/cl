@@ -1,1 +1,0 @@
-GemRB_Data_Path = /home/mem/Desktop/cl/gemrb_data/unhardcoded/demo

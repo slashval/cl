@@ -1,5 +1,0 @@
-/home/mem/Desktop/cl/tools/chrome_tools_qt/build/CMakeFiles/chrome-tools-qt.dir
-/home/mem/Desktop/cl/tools/chrome_tools_qt/build/CMakeFiles/edit_cache.dir
-/home/mem/Desktop/cl/tools/chrome_tools_qt/build/CMakeFiles/rebuild_cache.dir
-/home/mem/Desktop/cl/tools/chrome_tools_qt/build/CMakeFiles/chrome-tools-qt_autogen_timestamp_deps.dir
-/home/mem/Desktop/cl/tools/chrome_tools_qt/build/CMakeFiles/chrome-tools-qt_autogen.dir

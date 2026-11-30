@@ -1,9 +1,0 @@
-// Vault Warden AI Script
-IF
-	See(Player1)
-	Global("GUARD01_GREETED","GLOBAL",0)
-THEN
-	RESPONSE #100
-		SetGlobal("GUARD01_GREETED","GLOBAL",1)
-		RandomTurn()
-END
