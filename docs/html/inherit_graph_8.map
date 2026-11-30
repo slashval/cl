@@ -1,0 +1,17 @@
+<map id="Graphical Class Hierarchy" name="Graphical Class Hierarchy">
+<area shape="rect" id="Node000000" title=" " alt="" coords="5,153,84,179"/>
+<area shape="rect" id="Node000001" href="$classAssetBrowserWidget.html" title="Browses .png, .bmp, .tis, .mos, .bam, audio, and .chu assets with GIMP hooks." alt="" coords="141,5,298,31"/>
+<area shape="poly" id="edge8_Node000000_Node000001" title=" " alt="" coords="55,140,84,89,105,62,130,40,152,28,155,33,134,44,109,66,88,92,59,142"/>
+<area shape="rect" id="Node000002" href="$classBlueprintEditorWidget.html" title="Six&#45;tab Aurora&#45;style editor for Creatures, Items, Spells, Stores, Worldmap, Tables,..." alt="" coords="137,55,302,80"/>
+<area shape="poly" id="edge9_Node000000_Node000002" title=" " alt="" coords="65,141,95,114,131,89,158,78,160,83,133,94,98,118,69,145"/>
+<area shape="rect" id="Node000003" href="$classDialogEditorWidget.html" title="Tree&#45;based editor for .dlg conversation files, WeiDU .d source, and DIALOG VIEW testing." alt="" coords="145,104,293,129"/>
+<area shape="poly" id="edge10_Node000000_Node000003" title=" " alt="" coords="96,148,131,138,171,127,173,132,133,143,98,153"/>
+<area shape="rect" id="Node000004" href="$classMapEditorWidget.html" title="Qt6 2D Area Map, Walkmesh/Lightmap/Heightmap, and All&#45;8 ARE Object Editor." alt="" coords="152,153,287,179"/>
+<area shape="poly" id="edge11_Node000000_Node000004" title=" " alt="" coords="98,163,152,163,152,169,98,169"/>
+<area shape="rect" id="Node000005" href="$classProjectSettingsWidget.html" title="Modular Project Settings (.clproj) Editor Workspace." alt="" coords="136,203,303,228"/>
+<area shape="poly" id="edge12_Node000000_Node000005" title=" " alt="" coords="98,178,174,200,173,205,96,183"/>
+<area shape="rect" id="Node000006" href="$classScriptEditorWidget.html" title="Code editor with BAF&#45;to&#45;BCS compiler, syntax validator, and searchable reference inspector." alt="" coords="148,252,291,277"/>
+<area shape="poly" id="edge13_Node000000_Node000006" title=" " alt="" coords="69,187,98,213,133,237,163,249,161,254,131,242,95,217,65,191"/>
+<area shape="rect" id="Node000007" href="$classViewModeEditorWidget.html" title="Modular Play View Modes Designer (WORLD VIEW &amp; DIALOG VIEW + Title &amp; Options)." alt="" coords="132,301,307,327"/>
+<area shape="poly" id="edge14_Node000000_Node000007" title=" " alt="" coords="60,190,89,239,109,265,134,286,157,299,155,304,130,291,105,269,84,242,55,192"/>
+</map>

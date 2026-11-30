@@ -1,0 +1,29 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+ROOT_DIR="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")" && pwd)"
+BIN_PATH="${ROOT_DIR}/tools/chrome_tools_qt/build/chrome-tools-qt"
+
+if [[ ! -x "${BIN_PATH}" ]]; then
+    echo "Chrome Tools Qt6 binary not found at ${BIN_PATH}" >&2
+    echo "Build it with: cmake -G Ninja -S \"${ROOT_DIR}/tools/chrome_tools_qt\" -B \"${ROOT_DIR}/tools/chrome_tools_qt/build\" && ninja -C \"${ROOT_DIR}/tools/chrome_tools_qt/build\"" >&2
+    exit 1
+fi
+
+for arg in "$@"; do
+    if [[ "${arg}" == "--verify" || "${arg}" == "--screenshot" ]]; then
+        if [[ -z "${QT_QPA_PLATFORM:-}" && -z "${DISPLAY:-}" && -z "${WAYLAND_DISPLAY:-}" ]]; then
+            export QT_QPA_PLATFORM=offscreen
+        fi
+        if [[ "${arg}" == "--verify" && -z "${QT_QPA_PLATFORM:-}" ]]; then
+            export QT_QPA_PLATFORM=offscreen
+        fi
+        break
+    fi
+done
+
+if [[ -z "${DISPLAY:-}" && -z "${WAYLAND_DISPLAY:-}" && -z "${QT_QPA_PLATFORM:-}" ]]; then
+    export QT_QPA_PLATFORM=offscreen
+fi
+
+exec "${BIN_PATH}" --root "${ROOT_DIR}" "$@"

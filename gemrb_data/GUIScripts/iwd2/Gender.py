@@ -1,0 +1,84 @@
+# SPDX-FileCopyrightText: 2003 Contributors to the GemRB project <https://gemrb.org>
+#
+# SPDX-License-Identifier: GPL-2.0-or-later
+
+#character generation, gender (GUICG1)
+import GemRB
+import CharOverview
+from GUIDefines import *
+from ie_stats import *
+
+GenderWindow = 0
+TextAreaControl = 0
+DoneButton = 0
+
+def OnLoad():
+	global GenderWindow, TextAreaControl, DoneButton
+
+	GenderWindow = GemRB.LoadWindow(1, "GUICG", WINDOW_BOTTOM|WINDOW_CENTER)
+	CharOverview.PositionCharGenWin(GenderWindow)
+
+	BackButton = GenderWindow.GetControl(6)
+	BackButton.SetText(15416)
+	BackButton.MakeEscape()
+
+	DoneButton = GenderWindow.GetControl(0)
+	DoneButton.SetText(36789)
+	DoneButton.MakeDefault()
+
+	TextAreaControl = GenderWindow.GetControl(5)
+	TextAreaControl.SetText(17236)
+
+	MaleButton = GenderWindow.GetControl(7)
+	MaleButton.OnPress (ClickedMale)
+	MaleButton.SetFlags(IE_GUI_BUTTON_RADIOBUTTON,OP_OR)
+	FemaleButton = GenderWindow.GetControl(8)
+	FemaleButton.OnPress (ClickedFemale)
+	FemaleButton.SetFlags(IE_GUI_BUTTON_RADIOBUTTON,OP_OR)
+	MaleButton.SetVarAssoc("Gender",1)
+	FemaleButton.SetVarAssoc("Gender",2)
+	
+	
+	MaleButton = GenderWindow.GetControl(2)
+	MaleButton.SetFlags(IE_GUI_BUTTON_RADIOBUTTON,OP_OR)
+	MaleButton.SetText(1050)
+
+	FemaleButton = GenderWindow.GetControl(3)
+	FemaleButton.SetFlags(IE_GUI_BUTTON_RADIOBUTTON,OP_OR)
+	FemaleButton.SetText(1051)
+
+	MaleButton.SetVarAssoc("Gender",1)
+	FemaleButton.SetVarAssoc("Gender",2)
+	MaleButton.OnPress (ClickedMale)
+	FemaleButton.OnPress (ClickedFemale)
+	DoneButton.OnPress (NextPress)
+	BackButton.OnPress (BackPress)
+	DoneButton.SetState(IE_GUI_BUTTON_DISABLED)
+	GenderWindow.Focus()
+	return
+
+def ClickedMale():
+	TextAreaControl.SetText(13083)
+	DoneButton.SetState(IE_GUI_BUTTON_ENABLED)
+	return
+
+def ClickedFemale():
+	TextAreaControl.SetText(13084)
+	DoneButton.SetState(IE_GUI_BUTTON_ENABLED)
+	return
+
+def BackPress():
+	if GenderWindow:
+		GenderWindow.Close ()
+	GemRB.SetNextScript("CharGen")
+	GemRB.SetVar("Gender",0)  #scrapping the gender value
+	return
+
+def NextPress():
+	if GenderWindow:
+		GenderWindow.Close ()
+	Gender = GemRB.GetVar ("Gender")
+	MyChar = GemRB.GetVar ("Slot")
+	GemRB.SetPlayerStat (MyChar, IE_SEX, Gender)
+	GemRB.SetNextScript("GUIPortraitCommon") #appearance
+	return

@@ -1,0 +1,9 @@
+<map id="tools/chrome_tools_qt/src/HelpDialog.h" name="tools/chrome_tools_qt/src/HelpDialog.h">
+<area shape="rect" id="Node000001" title="Native Qt6 Help &amp; Keyboard Shortcuts viewer loading docs/HELP.md." alt="" coords="210,5,363,45"/>
+<area shape="rect" id="Node000002" href="$HelpDialog_8cpp.html" title="Implementation of the HelpDialog Markdown &amp; documentation browser." alt="" coords="5,93,173,133"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="232,53,134,96,131,91,230,48"/>
+<area shape="rect" id="Node000003" href="$MainWindow_8cpp.html" title="Top&#45;level Qt6 MainWindow for Chrome Tools (Modular Aurora&#45;style Production Suite)." alt="" coords="197,93,376,133"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="289,59,289,93,284,93,284,59"/>
+<area shape="rect" id="Node000004" href="$main_8cpp.html" title="Entry point, clean Fusion theme setup, –project loader, and &#45;&#45;verify mode for Chrome Tools." alt="" coords="400,93,547,133"/>
+<area shape="poly" id="edge3_Node000001_Node000004" title=" " alt="" coords="341,49,434,91,431,96,339,53"/>
+</map>

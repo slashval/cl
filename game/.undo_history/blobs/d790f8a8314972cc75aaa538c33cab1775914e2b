@@ -1,0 +1,292 @@
+{
+  "author": "Claire Moon & Jeb Holiday",
+  "dialog_view": {
+    "dialog_mode": "cinematic",
+    "flags": {
+      "allow_esc_close": true,
+      "dim_background": true,
+      "show_hud_gauges": true,
+      "show_npc_portrait": true,
+      "show_scene_plate": true,
+      "show_speaker_name": true
+    },
+    "scene_plate": "dlgscene",
+    "title": "DIALOG VIEW",
+    "window": {
+      "bg_a": 244,
+      "bg_b": 22,
+      "bg_g": 16,
+      "bg_r": 12,
+      "center_on_screen": true,
+      "h": 528,
+      "speaker_b": 120,
+      "speaker_g": 220,
+      "speaker_r": 255,
+      "text_b": 246,
+      "text_g": 238,
+      "text_r": 232,
+      "w": 760,
+      "x": 20,
+      "y": 36
+    }
+  },
+  "engine": {
+    "fullscreen": true,
+    "height": 600,
+    "skip_title": true,
+    "start_area": "AR0100",
+    "start_x": 406,
+    "start_y": 269,
+    "theme_music": "theme.mus",
+    "width": 800
+  },
+  "id": "scl",
+  "options_defaults": {
+    "audio_enabled": true,
+    "brightness": 20,
+    "contrast": 1,
+    "difficulty": 2,
+    "mouse_scroll": 36,
+    "subtitles": true,
+    "tooltip_delay": 500
+  },
+  "party": [
+    {
+      "cre": "protagon",
+      "name": "Dean Winchester",
+      "portrait": "deanport",
+      "slot": 1,
+      "sound": "male001",
+      "str": 14
+    },
+    {
+      "cre": "protagon",
+      "name": "Sam Winchester",
+      "portrait": "samport",
+      "slot": 2,
+      "sound": "male001",
+      "str": 13
+    }
+  ],
+  "schema_version": 1,
+  "subtitle": "A fan game.",
+  "title": "Supernatural: Chrome Lamented",
+  "title_screen": {
+    "allow_custom_name": false,
+    "background": "startwin",
+    "default_name": "Dean Winchester",
+    "guide_text": "Once again, the Brothers Two find themselves in a sticky, ectoplasmic situation. ",
+    "guide_title": "THE CALL OF THE ROAD BECKONS....",
+    "new_game_label": "BEGIN"
+  },
+  "variables": [
+    {
+      "initial": 100,
+      "label": "Dean LIFE",
+      "max": 100,
+      "min": 0,
+      "name": "DEAN_LIFE"
+    },
+    {
+      "initial": 85,
+      "label": "Dean GUTS",
+      "max": 100,
+      "min": 0,
+      "name": "DEAN_GUTS"
+    },
+    {
+      "initial": 100,
+      "label": "Sam LIFE",
+      "max": 100,
+      "min": 0,
+      "name": "SAM_LIFE"
+    },
+    {
+      "initial": 90,
+      "label": "Sam GUTS",
+      "max": 100,
+      "min": 0,
+      "name": "SAM_GUTS"
+    },
+    {
+      "initial": 6720,
+      "label": "Miles",
+      "max": 999999,
+      "min": 0,
+      "name": "IMPALA_ODO"
+    }
+  ],
+  "version": "0.2.0",
+  "world_view": {
+    "banner": "Supernatural: Chrome Lamented",
+    "gauges": [],
+    "hud_plate": "purple",
+    "primary_portrait": "deanport"
+  },
+  "ui_layout": {
+    "scene_plate": {
+      "choice_btn": {
+        "bg_b": 48,
+        "bg_g": 36,
+        "bg_r": 28,
+        "gap": 28,
+        "h": 24,
+        "text_b": 250,
+        "text_g": 240,
+        "text_r": 230
+      },
+      "continue_btn": {
+        "bg_b": 74,
+        "bg_g": 54,
+        "bg_r": 38,
+        "label": "Continue",
+        "text_b": 255,
+        "text_g": 245,
+        "text_r": 235
+      },
+      "end_btn": {
+        "bg_b": 36,
+        "bg_g": 32,
+        "bg_r": 65,
+        "h": 24,
+        "label": "End Conversation",
+        "text_b": 210,
+        "text_g": 210,
+        "text_r": 255,
+        "visible": true,
+        "w": 200
+      },
+      "plate_box": {
+        "h": 284
+      },
+      "portrait_box": {
+        "h": 84,
+        "w": 64
+      }
+    },
+    "title_screen": {
+      "guide_btn": {
+        "bg_b": 56,
+        "bg_g": 42,
+        "bg_r": 32,
+        "h": 32,
+        "label": "Tutorial Guide",
+        "text_b": 255,
+        "text_g": 240,
+        "text_r": 225,
+        "visible": true,
+        "w": 180,
+        "x": 40,
+        "y": 470
+      },
+      "new_game_btn": {
+        "label": "",
+        "visible": true
+      },
+      "options_btn": {
+        "bg_b": 56,
+        "bg_g": 42,
+        "bg_r": 32,
+        "h": 32,
+        "label": "Options Menu",
+        "text_b": 255,
+        "text_g": 240,
+        "text_r": 225,
+        "visible": true,
+        "w": 180,
+        "x": 232,
+        "y": 470
+      },
+      "quit_btn": {
+        "label": "Quit",
+        "visible": true
+      },
+      "subtitle_banner": {
+        "h": 24,
+        "text": "",
+        "text_b": 255,
+        "text_g": 225,
+        "text_r": 165,
+        "visible": true,
+        "w": 720,
+        "x": 40,
+        "y": 128
+      },
+      "version_label": {
+        "text": "",
+        "visible": true
+      }
+    },
+    "world_hud": {
+      "cluster": {
+        "bg_a": 225,
+        "bg_b": 28,
+        "bg_g": 20,
+        "bg_r": 16,
+        "h": 104,
+        "visible": true,
+        "w": 240,
+        "x": 10,
+        "y": 248
+      },
+      "guide_btn": {
+        "bg_b": 56,
+        "bg_g": 42,
+        "bg_r": 32,
+        "h": 30,
+        "label": "ABOU",
+        "text_b": 255,
+        "text_g": 240,
+        "text_r": 225,
+        "visible": true,
+        "w": 108,
+        "x": 672,
+        "y": 192
+      },
+      "label": {
+        "custom_text": "",
+        "h": 84,
+        "max_gauges": 2,
+        "name_mode": "selected",
+        "text_b": 255,
+        "text_g": 242,
+        "text_r": 230,
+        "visible": true,
+        "w": 166,
+        "x": 68,
+        "y": 10
+      },
+      "options_btn": {
+        "bg_b": 56,
+        "bg_g": 42,
+        "bg_r": 32,
+        "h": 30,
+        "label": "Options",
+        "text_b": 255,
+        "text_g": 240,
+        "text_r": 225,
+        "visible": true,
+        "w": 106,
+        "x": 560,
+        "y": 192
+      },
+      "portrait": {
+        "h": 88,
+        "visible": true,
+        "w": 56,
+        "x": 6,
+        "y": 8
+      },
+      "strip": {
+        "h": 28,
+        "text_b": 155,
+        "text_g": 225,
+        "text_r": 240,
+        "visible": true,
+        "w": 520,
+        "x": 22,
+        "y": 194
+      }
+    }
+  }
+}

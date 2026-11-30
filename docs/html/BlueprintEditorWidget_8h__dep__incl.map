@@ -1,0 +1,7 @@
+<map id="tools/chrome_tools_qt/src/BlueprintEditorWidget.h" name="tools/chrome_tools_qt/src/BlueprintEditorWidget.h">
+<area shape="rect" id="Node000001" title="Qt6 Blueprints (.cre, .itm, .spl, .sto, .wmp), 2DA/IDS Spreadsheet, and dialog.tlk Studio." alt="" coords="129,5,353,45"/>
+<area shape="rect" id="Node000002" href="$BlueprintEditorWidget_8cpp.html" title="Qt6 Blueprints (.cre, .itm, .spl, .sto, .wmp), 2DA/IDS Spreadsheet, and dialog.tlk Studio." alt="" coords="5,93,244,133"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="206,56,152,95,149,91,202,52"/>
+<area shape="rect" id="Node000003" href="$MainWindow_8cpp.html" title="Top&#45;level Qt6 MainWindow for Chrome Tools (Modular Aurora&#45;style Production Suite)." alt="" coords="269,93,447,133"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="279,52,334,91,330,95,276,56"/>
+</map>

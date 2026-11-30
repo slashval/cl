@@ -1,0 +1,131 @@
+{
+  "author": "Claire Moon & Jeb Holiday",
+  "dialog_view": {
+    "dialog_mode": "cinematic",
+    "flags": {
+      "allow_esc_close": true,
+      "dim_background": true,
+      "show_hud_gauges": true,
+      "show_npc_portrait": true,
+      "show_scene_plate": true,
+      "show_speaker_name": true
+    },
+    "scene_plate": "dlgscene",
+    "title": "DIALOG VIEW",
+    "window": {
+      "bg_a": 244,
+      "bg_b": 22,
+      "bg_g": 16,
+      "bg_r": 12,
+      "center_on_screen": true,
+      "h": 420,
+      "speaker_b": 120,
+      "speaker_g": 220,
+      "speaker_r": 255,
+      "text_b": 246,
+      "text_g": 238,
+      "text_r": 232,
+      "w": 720,
+      "x": 60,
+      "y": 16
+    }
+  },
+  "engine": {
+    "fullscreen": true,
+    "height": 600,
+    "skip_title": true,
+    "start_area": "AR0100",
+    "start_x": 406,
+    "start_y": 269,
+    "theme_music": "theme.mus",
+    "width": 800
+  },
+  "id": "scl",
+  "options_defaults": {
+    "audio_enabled": true,
+    "brightness": 20,
+    "contrast": 1,
+    "difficulty": 2,
+    "mouse_scroll": 36,
+    "subtitles": true,
+    "tooltip_delay": 500
+  },
+  "party": [
+    {
+      "cre": "protagon",
+      "name": "Dean Winchester",
+      "portrait": "deanport",
+      "slot": 1,
+      "sound": "male001",
+      "str": 14
+    },
+    {
+      "cre": "protagon",
+      "name": "Sam Winchester",
+      "portrait": "samport",
+      "slot": 2,
+      "sound": "male001",
+      "str": 13
+    }
+  ],
+  "schema_version": 1,
+  "subtitle": "A fan game.",
+  "title": "Supernatural: Chrome Lamented",
+  "title_screen": {
+    "allow_custom_name": false,
+    "background": "startwin",
+    "default_name": "Dean Winchester",
+    "guide_text": "Once again, the Brothers Two find themselves in a sticky, ectoplasmic situation. ",
+    "guide_title": "THE CALL OF THE ROAD BECKONS....",
+    "new_game_label": "BEGIN"
+  },
+  "variables": [
+    {
+      "initial": 100,
+      "label": "Dean LIFE",
+      "max": 100,
+      "min": 0,
+      "name": "DEAN_LIFE"
+    },
+    {
+      "initial": 85,
+      "label": "Dean GUTS",
+      "max": 100,
+      "min": 0,
+      "name": "DEAN_GUTS"
+    },
+    {
+      "initial": 100,
+      "label": "Sam LIFE",
+      "max": 100,
+      "min": 0,
+      "name": "SAM_LIFE"
+    },
+    {
+      "initial": 90,
+      "label": "Sam GUTS",
+      "max": 100,
+      "min": 0,
+      "name": "SAM_GUTS"
+    },
+    {
+      "initial": 6720,
+      "label": "Miles",
+      "max": 999999,
+      "min": 0,
+      "name": "IMPALA_ODO"
+    }
+  ],
+  "version": "0.2.0",
+  "world_view": {
+    "banner": "Supernatural: Chrome Lamented // Crossroads (AR0100)",
+    "gauges": [
+      "DEAN_LIFE",
+      "DEAN_GUTS",
+      "SAM_GUTS",
+      "IMPALA_ODO"
+    ],
+    "hud_plate": "purple",
+    "primary_portrait": "deanport"
+  }
+}

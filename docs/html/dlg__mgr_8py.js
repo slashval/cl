@@ -1,0 +1,25 @@
+var dlg__mgr_8py =
+[
+    [ "_read_str_table", "dlg__mgr_8py.html#a530d105aac6354bd611df76013b63cce", null ],
+    [ "_resolve_text_or_strref", "dlg__mgr_8py.html#a2fef0fab13ff1068ad32b67633eb1787", null ],
+    [ "_strip_d_comments", "dlg__mgr_8py.html#a2effaff8054b57dd585cfe6467489377", null ],
+    [ "add_reply_to_dialog", "dlg__mgr_8py.html#a01e3ce3c3bfda69c444a92d9d1ad4ced", null ],
+    [ "add_state_to_dialog", "dlg__mgr_8py.html#a764980a6b3dc66193128f73ee3a72167", null ],
+    [ "compile_d_text", "dlg__mgr_8py.html#afae2dd11664b84baedeb60999b80b9dc", null ],
+    [ "compile_d_text_to_file", "dlg__mgr_8py.html#a2275e5dfa3978a32a42cce4b2c06742f", null ],
+    [ "compile_dialog", "dlg__mgr_8py.html#acbe5f11d841de8ff9066d0ff0d4304d7", null ],
+    [ "decompile_dialog", "dlg__mgr_8py.html#a40d03cefddc7e200ffd33aeccfa1fae0", null ],
+    [ "decompile_dlg_to_d_text", "dlg__mgr_8py.html#aaa81818256d2c7fabd748a21b40c4147", null ],
+    [ "edit_dialog", "dlg__mgr_8py.html#a60f0ba4034d98ed79bf26791a97446d1", null ],
+    [ "format_aurora_tree", "dlg__mgr_8py.html#ad75be6a101e69a456bffa02eebd0cd07", null ],
+    [ "list_dialogs", "dlg__mgr_8py.html#ad6abbbbb322fed73ea04caade8232c8b", null ],
+    [ "new_dialog", "dlg__mgr_8py.html#a01348ff464ae04fd8fc1e60d0dcdd01b", null ],
+    [ "read_dlg", "dlg__mgr_8py.html#a9354d6656c776844b0ceb56bab457241", null ],
+    [ "write_dlg", "dlg__mgr_8py.html#a209eb426d3e5601a1949c261bdb85cbe", null ],
+    [ "D_TEMPLATES", "dlg__mgr_8py.html#a3fa5e21aeb91c8fa46ba3f8fec83e532", null ],
+    [ "DLG_FLAG_ACTION", "dlg__mgr_8py.html#a6a61669af38430782d6b7037484c9969", null ],
+    [ "DLG_FLAG_EXIT", "dlg__mgr_8py.html#af8777e091a0cab46458e3e6691784509", null ],
+    [ "DLG_FLAG_JOURNAL", "dlg__mgr_8py.html#a2597ef1e774601bc922d0dd9eaae21b8", null ],
+    [ "DLG_FLAG_TEXT", "dlg__mgr_8py.html#aadb8dea45fc2f92e7d44250beda18ab2", null ],
+    [ "DLG_FLAG_TRIGGER", "dlg__mgr_8py.html#ae67af8a657850249c91da82ad4d5aea5", null ]
+];

@@ -1,0 +1,101 @@
+{
+  "author": "Claire Moon & Kate Moth",
+  "dialog_view": {
+    "dialog_mode": "cinematic",
+    "flags": {
+      "allow_esc_close": true,
+      "dim_background": true,
+      "show_hud_gauges": true,
+      "show_npc_portrait": true,
+      "show_scene_plate": true,
+      "show_speaker_name": true
+    },
+    "scene_plate": "dlgscene",
+    "title": "Lonely Space Game \u2014 DIALOG VIEW",
+    "window": {
+      "bg_a": 244,
+      "bg_b": 22,
+      "bg_g": 16,
+      "bg_r": 12,
+      "center_on_screen": true,
+      "h": 420,
+      "speaker_b": 120,
+      "speaker_g": 220,
+      "speaker_r": 255,
+      "text_b": 246,
+      "text_g": 238,
+      "text_r": 232,
+      "w": 720,
+      "x": 60,
+      "y": 16
+    }
+  },
+  "engine": {
+    "fullscreen": false,
+    "height": 1080,
+    "skip_title": false,
+    "start_area": "AR0001",
+    "start_x": 640,
+    "start_y": 480,
+    "theme_music": "theme.mus",
+    "width": 1920
+  },
+  "id": "lonelyspacegame",
+  "options_defaults": {
+    "audio_enabled": true,
+    "brightness": 20,
+    "contrast": 1,
+    "difficulty": 2,
+    "mouse_scroll": 36,
+    "subtitles": true,
+    "tooltip_delay": 500
+  },
+  "party": [
+    {
+      "cre": "protagon",
+      "name": "November",
+      "portrait": "portr1L",
+      "slot": 1,
+      "sound": "male001",
+      "str": 14
+    }
+  ],
+  "schema_version": 1,
+  "subtitle": "Truck Nuts The Video Game",
+  "title": "Lonely Space Game",
+  "title_screen": {
+    "allow_custom_name": false,
+    "background": "startwin",
+    "default_name": "November",
+    "guide_text": "This is the loneliest game youll ever play or your money back guaranteed you fucking dipshit",
+    "guide_title": "The Lonely Space Game",
+    "new_game_label": "Kill Me"
+  },
+  "variables": [
+    {
+      "initial": 100,
+      "label": "Health",
+      "max": 100,
+      "min": 0,
+      "name": "HEALTH"
+    },
+    {
+      "initial": 0,
+      "label": "Progress",
+      "max": 100,
+      "min": 0,
+      "name": "PROGRESS"
+    }
+  ],
+  "version": "1.0.0",
+  "world_view": {
+    "action_label": "Dialog View",
+    "banner": "Lonely Space Game // WORLD VIEW (AR0001)",
+    "gauges": [
+      "HEALTH",
+      "PROGRESS"
+    ],
+    "hud_plate": "purple",
+    "primary_portrait": "portr1L"
+  }
+}

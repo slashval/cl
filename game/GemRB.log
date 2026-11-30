@@ -1,0 +1,252 @@
+[Core]: Initializing Video Driver...
+[Core]: Initializing search path...
+[ResourceManager/WARN]: Invalid path given: /home/mem/Desktop/cl/gemrb_data/override/demo (GemRB Override)
+[ResourceManager/WARN]: Invalid path given: /home/mem/Desktop/cl/game/lang/en_US/movies (Movies i18n)
+[ResourceManager/WARN]: Invalid path given: /home/mem/Desktop/cl/game/movies (Movies)
+[ResourceManager/WARN]: Invalid path given: /home/mem/Desktop/cl/game/portraits (Portraits)
+[ResourceManager/WARN]: Invalid path given: /home/mem/Desktop/cl/game/lang/en_US/sounds (Sounds i18n)
+[ResourceManager/WARN]: Invalid path given: /home/mem/Desktop/cl/game/scripts (Scripts)
+[ResourceManager/WARN]: Invalid path given: /home/mem/Desktop/cl/game/data (Data)
+[Core]: Initializing KEY Importer...
+[KEYImporter]: Opening /home/mem/Desktop/cl/game/chitin.key...
+[KEYImporter]: Checking file type...
+[KEYImporter]: Reading Resources...
+[KEYImporter]: BIF Files Count: 0 (Starting at 0 Bytes)
+[KEYImporter]: RES Count: 221 (Starting at 24 Bytes)
+[KEYImporter]: Resources Loaded...
+[ResourceManager/WARN]: Invalid path given: /home/mem/Desktop/cl/gemrb_data/unhardcoded/demo (GemRB Unhardcoded data)
+[Core]: Initializing GUI Script Engine...
+[Python]: Python version: 3.12.3 (main, Aug 31 2026, 10:18:26) [GCC 13.3.0]
+[ResourceManager/WARN]: Invalid path given: /home/mem/Desktop/cl/gemrb_data/override/demo (GemRB Override)
+[ResourceManager/WARN]: Invalid path given: /home/mem/Desktop/cl/gemrb_data/unhardcoded/demo (GemRB Unhardcoded data)
+[Core]: Reading Game Options...
+[ResourceManager]: Found 'gemrb.ini' in 'Override'.
+[Core]: Loading game type-specific GemRB setup '/home/mem/Desktop/cl/game/override/gemrb.ini'
+[Core]: Initializing Tooltips...
+[Core]: Loading original game options from /home/mem/Desktop/cl/game/gem-demo.ini
+[ResourceManager]: Found 'defaults.ini' in 'shared GemRB Unhardcoded data'.
+[Core]: Using resolution 800x600
+[SDL 2 Driver]: Creating display
+[SDL20Video/DEBUG]: Renderer: opengl
+[Core]: Reading Encoding Table...
+[Core]: Creating Projectile Server...
+[Core]: Checking for Dialogue Manager...
+[Core]: Loading Dialog.tlk file...
+[Core]: Loading palettes...
+[ResourceManager]: Searching for 'pal16'...
+[ResourceManager]: Found 'pal16.png' in 'Override'.
+[ResourceManager]: Searching for 'palette'...
+[ResourceManager]: Found 'palette.png' in 'Override'.
+[ResourceManager]: Searching for 'palette'...
+[ResourceManager]: Found 'palette.png' in 'Override'.
+[Core]: Palettes loaded.
+[Core]: Initializing stock sounds...
+[ResourceManager]: Found 'defsound.2da' in 'Override'.
+[Core]: Loading Cursors...
+[Core]: Loading Ground circle bitmaps...
+[Core]: Loading Fonts...
+[ResourceManager]: Found 'fonts.2da' in 'Override'.
+[Core]: Loaded Font: Lato-Bold for ResRef NORMAL
+[Core]: Loaded Font: Lato-Bold for ResRef FLOATTXT
+[Core]: Loaded Font: Eadui for ResRef INITIALS
+[Core]: Loaded Font: Eadui for ResRef NUMBER
+[Core]: Loaded Font: Lato-Bold for ResRef INFOFONT
+[Core]: Loaded Font: Lato-Bold for ResRef TOOLFONT
+[Core]: Fonts Loaded...
+[Core]: Initializing string constants...
+[ResourceManager]: Found 'strings.2da' in 'Override'.
+[Core]: Initializing Window Manager...
+[Core]: Starting up the Sound Driver...
+[OpenAL]: Initializing OpenAL driver
+[Core]: Initializing Music Manager...
+[Core]: Loading music list...
+[ResourceManager]: Found 'songlist.2da' in 'Override'.
+[Core]: Setting up SFX channels...
+[ResourceManager]: Found 'sndchann.2da' in 'Override'.
+[Core]: Initializing Inventory Management...
+[ResourceManager]: Found 'itemtype.2da' in 'Override'.
+[ResourceManager]: Found 'slottype.2da' in 'Override'.
+[Core]: Initializing random treasure...
+[ResourceManager/ERROR]: Couldn't find 'randitem.2da'.
+[Core/WARN]: Failed to initialize random treasure.
+[ResourceManager]: Found 'strmod.2da' in 'Override'.
+[ResourceManager]: Found 'strmodex.2da' in 'Override'.
+[ResourceManager]: Found 'intmod.2da' in 'Override'.
+[ResourceManager]: Found 'hpconbon.2da' in 'Override'.
+[ResourceManager]: Found 'lorebon.2da' in 'Override'.
+[ResourceManager]: Found 'dexmod.2da' in 'Override'.
+[ResourceManager]: Found 'chrmodst.2da' in 'Override'.
+[Core]: Reading game time table...
+[ResourceManager]: Found 'gametime.2da' in 'Override'.
+[ResourceManager]: Found 'dmginfo.2da' in 'Override'.
+[Core]: Reading damage type table...
+[Core]: Reading game script tables...
+[ResourceManager]: Found 'script.2da' in 'Override'.
+[GameScript]: nexttriggerobject(o:object*) overrides existing trigger 16608 localsequal(s:str1*,s:str2*)
+[GameScript]: usedexit(s:resref*,o:actor*) overrides existing trigger 16639 usedexit(s:resref*,o:actor*)
+[GameScript]: originalclass(o:object*,i:class*class) overrides existing trigger 16662 originalclass(o:object*,i:class*class)
+[GameScript]: hplost(o:object*,i:hit points*) overrides existing trigger 16663 hplost(o:object*,i:hit points*)
+[GameScript]: hplostgt(o:object*,i:hit points*) overrides existing trigger 16664 hplostgt(o:object*,i:hit points*)
+[GameScript]: hplostlt(o:object*,i:hit points*) overrides existing trigger 16665 hplostlt(o:object*,i:hit points*)
+[GameScript]: movementrate(o:object*,i:value*) overrides existing trigger 16641 movementrate(o:object*,i:value*)
+[GameScript]: movementrategt(o:object*,i:value*) overrides existing trigger 16642 movementrategt(o:object*,i:value*)
+[GameScript]: movementratelt(o:object*,i:value*) overrides existing trigger 16643 movementratelt(o:object*,i:value*)
+[GameScript]: nummirrorimages(o:object*,i:value*) overrides existing trigger 16644 nummirrorimages(o:object*,i:value*)
+[GameScript]: nummirrorimagesgt(o:object*,i:value*) overrides existing trigger 16645 nummirrorimagesgt(o:object*,i:value*)
+[GameScript]: nummirrorimageslt(o:object*,i:value*) overrides existing trigger 16646 nummirrorimageslt(o:object*,i:value*)
+[GameScript]: bouncingspelllevel(o:object*,i:level*) overrides existing trigger 16647 bouncingspelllevel(o:object*,i:level*)
+[GameScript]: numbouncingspelllevel(o:object*,i:level*,i:amount*) overrides existing trigger 16648 numbouncingspelllevel(o:object*,i:level*,i:amount*)
+[GameScript]: numbouncingspelllevelgt(o:object*,i:level*,i:amount*) overrides existing trigger 16649 numbouncingspelllevelgt(o:object*,i:level*,i:amount*)
+[GameScript]: numbouncingspelllevellt(o:object*,i:level*,i:amount*) overrides existing trigger 16650 numbouncingspelllevellt(o:object*,i:level*,i:amount*)
+[GameScript]: immunetospelllevel(o:object*,i:level*) overrides existing trigger 16651 immunetospelllevel(o:object*,i:level*)
+[GameScript]: numimmunetospelllevel(o:object*,i:level*,i:amount*) overrides existing trigger 16652 numimmunetospelllevel(o:object*,i:level*,i:amount*)
+[GameScript]: numimmunetospelllevelgt(o:object*,i:level*,i:amount*) overrides existing trigger 16653 numimmunetospelllevelgt(o:object*,i:level*,i:amount*)
+[GameScript]: numimmunetospelllevellt(o:object*,i:level*,i:amount*) overrides existing trigger 16654 numimmunetospelllevellt(o:object*,i:level*,i:amount*)
+[GameScript]: timestopobject(o:object*) overrides existing trigger 16658 timestopobject(o:object*)
+[GameScript]: numtrappingspelllevel(o:object*,i:level*,i:amount*) overrides existing trigger 16659 numtrappingspelllevel(o:object*,i:level*,i:amount*)
+[GameScript]: numtrappingspelllevelgt(o:object*,i:level*,i:amount*) overrides existing trigger 16660 numtrappingspelllevelgt(o:object*,i:level*,i:amount*)
+[GameScript]: numtrappingspelllevellt(o:object*,i:level*,i:amount*) overrides existing trigger 16661 numtrappingspelllevellt(o:object*,i:level*,i:amount*)
+[GameScript/WARN]: Couldn't find saved trigger symbols!
+[Core]: Initializing keymap tables...
+[ResourceManager]: Found 'keymap.2da' in 'shared GemRB Unhardcoded data'.
+[Core]: Core Initialization Complete!
+[PathfinderThreadUpdate]: [main] Starting pathfinder: numberOfRequestedWorkerThreads=8, mainThreadMode=immediate
+[GUIScript]: Loading Script Start.
+[ResourceManager]: Found 'START.chu' in 'Override'.
+[ResourceManager]: Searching for 'STARTWIN'...
+[ResourceManager]: Found 'STARTWIN.png' in 'Override'.
+[ResourceManager]: Found 'BTNHOR.bam' in 'Override'.
+[ResourceManager]: Found 'CAROT.bam' in 'Override'.
+[ResourceManager]: Searching for 'startwin'...
+[ResourceManager]: Found 'startwin.png' in 'Override'.
+[MUSImporter]: Loading /home/mem/Desktop/cl/game/music/theme.mus...
+[ResourceManager]: Searching for 'btnpress'...
+[ResourceManager]: Found 'btnpress.ogg' in 'Override'.
+[ResourceManager/ERROR]: Couldn't find 'months.2da'.
+[ResourceManager]: Found 'gem-demo.gam' in 'Override'.
+[ResourceManager]: Found 'WORLDMAP.wmp' in 'Override'.
+[ResourceManager/ERROR]: Couldn't find 'BALDUR.bcs'.
+[ResourceManager]: Found 'sprklclr.2da' in 'Override'.
+[ResourceManager]: Found 'mastarea.2da' in 'Override'.
+[ResourceManager/ERROR]: Couldn't find 'restmov.2da'.
+[ResourceManager/ERROR]: Couldn't find 'npclevel.2da'.
+[ResourceManager]: Found 'STARTARE.2da' in 'Override'.
+[ResourceManager]: Found 'difflvls.2da' in 'Override'.
+[ResourceManager]: Searching for 'WORLDMAP'...
+[ResourceManager]: Found 'WORLDMAP.png' in 'Override'.
+[ResourceManager]: Found 'MAPICON0.bam' in 'Override'.
+[GUIScript]: Loading Script SetupGame.
+[ResourceManager]: Found 'protagon.cre' in 'Override'.
+[ResourceManager]: Found 'clskills.2da' in 'Override'.
+[2DAImporter/WARN]: Bad signature (clskills.2da)! Complaining, but not ignoring...
+[ResourceManager/ERROR]: Couldn't find 'damage.2da'.
+[ResourceManager/ERROR]: Couldn't find 'overlay.2da'.
+[ResourceManager]: Found 'csound.2da' in 'Override'.
+[ResourceManager/ERROR]: Couldn't find 'qslots.2da'.
+[ResourceManager/ERROR]: Couldn't find 'xpcap.2da'.
+[ResourceManager]: Found 'classes.2da' in 'Override'.
+[2DAImporter/WARN]: Bad signature (classes.2da)! Complaining, but not ignoring...
+[2DAImporter/WARN]: Bad signature (clastext.2da)! Complaining, but not ignoring...
+[Actor]: Examining classes.2da
+[Actor]: Finished examining classes.2da
+[2DAImporter/WARN]: Bad signature (kitlist.2da)! Complaining, but not ignoring...
+[ResourceManager/ERROR]: Couldn't find 'vcremap.2da'.
+[ResourceManager/ERROR]: Couldn't find 'skilldex.2da'.
+[ResourceManager/ERROR]: Couldn't find 'skillrac.2da'.
+[ResourceManager]: Found 'avprefix.2da' in 'shared GemRB Unhardcoded data'.
+[ResourceManager/ERROR]: Couldn't find 'avprefr.2da'.
+[ResourceManager]: Found 'avprefg.2da' in 'shared GemRB Unhardcoded data'.
+[ResourceManager]: Found 'avprefc.2da' in 'shared GemRB Unhardcoded data'.
+[ResourceManager]: Found 'racetext.2da' in 'Override'.
+[2DAImporter/WARN]: Bad signature (racetext.2da)! Complaining, but not ignoring...
+[ResourceManager]: Found 'modal.2da' in 'shared GemRB Unhardcoded data'.
+[ResourceManager]: Found 'DPLAYER3.bcs' in 'Override'.
+[ITMImporter/ERROR]: Cannot find proftype.2da, proficiency data is incomplete.
+[ResourceManager]: Found 'avatars.2da' in 'Override'.
+[ResourceManager/ERROR]: Couldn't find 'bloodclr.2da'.
+[ResourceManager]: Found 'walksnd.2da' in 'Override'.
+[ResourceManager]: Found 'shadows.2da' in 'shared GemRB Unhardcoded data'.
+[ResourceManager/ERROR]: Couldn't find 'wingbuff.2da'.
+[ITMImporter/ERROR]: Cannot find proftype.2da, proficiency data is incomplete.
+[ResourceManager]: Found 'start.2da' in 'Override'.
+[ResourceManager]: Found 'startpos.2da' in 'Override'.
+[ResourceManager]: Found 'protagon.cre' in 'Override'.
+[ResourceManager/ERROR]: Couldn't find 'portrait.2da'.
+[Core]: Setting up the Console...
+[ResourceManager]: Found 'console.chu' in 'shared GemRB Unhardcoded data'.
+[ResourceManager/ERROR]: Couldn't find 'efftext.2da'.
+[2DAImporter/WARN]: Bad signature (xplevel.2da)! Complaining, but not ignoring...
+[ResourceManager/WARN]: 'pdolls.2da' not found...
+[ResourceManager/WARN]: 'weapprof.2da' not found...
+[ResourceManager/WARN]: 'charprof.2da' not found...
+[GUIScript]: Loading Script Game.
+[ResourceManager]: Found 'GUIW.chu' in 'Override'.
+[ResourceManager]: Searching for 'PURPLE'...
+[ResourceManager]: Found 'PURPLE.png' in 'Override'.
+[ResourceManager]: Found 'BTNSQR2.bam' in 'Override'.
+[ResourceManager]: Searching for 'purple'...
+[ResourceManager]: Found 'purple.png' in 'Override'.
+[ResourceManager]: Found 'loading.bam' in 'Override'.
+[ResourceManager]: Searching for 'deanport'...
+[ResourceManager]: Found 'deanport.png' in 'Override'.
+[ResourceManager]: Searching for 'deanport'...
+[ResourceManager]: Found 'deanport.png' in 'Override'.
+[ResourceManager]: Found 'AR0100.are' in 'Override'.
+[ResourceManager]: Found 'AR0100.wed' in 'Override'.
+[ResourceManager]: Found 'AR0100.tis' in 'Override'.
+[ResourceManager]: Searching for 'AR0100'...
+[ResourceManager]: Found 'AR0100.png' in 'Override'.
+[ResourceManager]: Searching for 'AR0100LM'...
+[ResourceManager]: Found 'AR0100LM.bmp' in 'Override'.
+[ResourceManager]: Searching for 'AR0100SR'...
+[ResourceManager]: Found 'AR0100SR.bmp' in 'Override'.
+[ResourceManager]: Searching for 'AR0100HT'...
+[ResourceManager]: Found 'AR0100HT.bmp' in 'Override'.
+[ResourceManager]: Found 'terrain.2da' in 'Override'.
+[ResourceManager]: Found 'AR0100.bcs' in 'Override'.
+[AREImporter]: Loading songs
+[AREImporter]: Loading regions
+[AREImporter]: Loading containers
+[AREImporter]: Loading doors
+[AREImporter]: Loading spawnpoints
+[AREImporter]: Loading actors
+[ResourceManager]: Found 'NPC01.cre' in 'Override'.
+[ResourceManager]: Found 'NPC01.bcs' in 'Override'.
+[ResourceManager]: Found 'NPC01.bcs' in 'Override'.
+[AREImporter]: Loading animations
+[AREImporter]: Loading entrances
+[AREImporter]: Loading variables
+[AREImporter]: Loading ambients
+[ResourceManager]: Found 'reverb.2da' in 'shared GemRB Unhardcoded data'.
+[AREImporter]: Loading automap notes
+[AREImporter]: Loading traps
+[AREImporter]: Loading tiles
+[AREImporter]: Loading explored bitmap
+[AREImporter]: Loading wallgroups
+[MUSImporter]: Loading /home/mem/Desktop/cl/game/music/mx0100.mus...
+[ResourceManager]: Searching for 'deanport'...
+[ResourceManager]: Found 'deanport.png' in 'Override'.
+[ResourceManager]: Found 'detect.spl' in 'Override'.
+[ResourceManager]: Found 'cgtable.2da' in 'shared GemRB Unhardcoded data'.
+[ResourceManager/ERROR]: Couldn't find 'formatio.2da'.
+[GameScript]: Displaying string on: PROTAGON
+[ResourceManager]: Searching for 'male001i'...
+[ResourceManager]: Found 'male001i.ogg' in 'Sounds'.
+[ResourceManager]: Searching for 'fs_dirt'...
+[ResourceManager]: Found 'fs_dirt.ogg' in 'Override'.
+[ResourceManager]: Searching for 'fs_dirti'...
+[ResourceManager]: Found 'fs_dirti.ogg' in 'Override'.
+[ResourceManager]: Searching for 'fs_dirtc'...
+[ResourceManager]: Found 'fs_dirtc.ogg' in 'Override'.
+[ResourceManager]: Searching for 'fs_dirtg'...
+[ResourceManager]: Found 'fs_dirtg.ogg' in 'Override'.
+[ResourceManager]: Searching for 'fs_dirtf'...
+[ResourceManager]: Found 'fs_dirtf.ogg' in 'Override'.
+[ResourceManager]: Searching for 'fs_dirte'...
+[ResourceManager]: Found 'fs_dirte.ogg' in 'Override'.
+[ResourceManager]: Searching for 'winopen'...
+[ResourceManager]: Found 'winopen.ogg' in 'Override'.
+[ResourceManager]: Searching for 'winclose'...
+[ResourceManager]: Found 'winclose.ogg' in 'Override'.
+[Info]: Press ctrl-c (or close the window) again to quit GemRB.
+

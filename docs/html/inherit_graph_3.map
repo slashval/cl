@@ -1,0 +1,9 @@
+<map id="Graphical Class Hierarchy" name="Graphical Class Hierarchy">
+<area shape="rect" id="Node000000" title=" " alt="" coords="5,55,80,80"/>
+<area shape="rect" id="Node000001" href="$classGlobalSearchDialog.html" title="Global Module Search &amp; Jump Dialog across Scripts, Dialogs, Areas, Blueprints &amp; TLK." alt="" coords="138,5,289,31"/>
+<area shape="poly" id="edge1_Node000000_Node000001" title=" " alt="" coords="93,50,127,39,166,28,168,33,129,45,94,55"/>
+<area shape="rect" id="Node000002" href="$classHelpDialog.html" title="Displays the Chrome Tools user guide, keyboard shortcut tables, and Doxygen docs link." alt="" coords="166,55,261,80"/>
+<area shape="poly" id="edge2_Node000000_Node000002" title=" " alt="" coords="94,65,166,65,166,70,94,70"/>
+<area shape="rect" id="Node000003" href="$classModuleValidatorDialog.html" title="Module Consistency Validator &amp; Cross&#45;Reference Check Dialog." alt="" coords="128,104,299,129"/>
+<area shape="poly" id="edge3_Node000000_Node000003" title=" " alt="" coords="94,79,169,101,168,106,93,84"/>
+</map>

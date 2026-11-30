@@ -1,0 +1,48 @@
+# Doxyfile for Chrome Tools Modular Infinity Engine & GemRB Production Suite
+
+PROJECT_NAME           = "Chrome Tools — Modular GemRB & Infinity Engine Studio"
+PROJECT_NUMBER         = "1.0.0"
+PROJECT_BRIEF          = "Aurora-Parity Qt6 Game Editor, Modular GemRB Runtime, CLI Toolkit & Full Engine Reference"
+OUTPUT_DIRECTORY       = /home/mem/Desktop/cl/docs
+HTML_OUTPUT            = html
+
+INPUT                  = /home/mem/Desktop/cl/README.md \
+                         /home/mem/Desktop/cl/docs/PRODUCTION_MANUAL.md \
+                         /home/mem/Desktop/cl/docs/TUTORIAL_MYFIRSTGAME.md \
+                         /home/mem/Desktop/cl/docs/SCRIPTING_REFERENCE.md \
+                         /home/mem/Desktop/cl/docs/GEMRB_ENGINE_MANUAL.md \
+                         /home/mem/Desktop/cl/docs/INFINITY_ENGINE_FORMATS.md \
+                         /home/mem/Desktop/cl/docs/HELP.md \
+                         /home/mem/Desktop/cl/docs/TOOLSET_GUIDE.md \
+                         /home/mem/Desktop/cl/docs/ARCHITECTURE.md \
+                         /home/mem/Desktop/cl/tools/chrome_tools_qt/src \
+                         /home/mem/Desktop/cl/tools/cl_toolkit \
+                         /home/mem/Desktop/cl/tools/build_dev_assets.py \
+                         /home/mem/Desktop/cl/tools/build_reference_docs.py
+
+USE_MDFILE_AS_MAINPAGE = /home/mem/Desktop/cl/README.md
+FILE_PATTERNS          = *.h *.hpp *.cpp *.py *.md
+RECURSIVE              = YES
+
+EXTRACT_ALL            = YES
+EXTRACT_PRIVATE        = YES
+EXTRACT_STATIC         = YES
+JAVADOC_AUTOBRIEF      = YES
+MARKDOWN_SUPPORT       = YES
+AUTOLINK_SUPPORT       = YES
+BUILTIN_STL_SUPPORT    = YES
+
+GENERATE_HTML          = YES
+GENERATE_TREEVIEW      = YES
+HTML_COLORSTYLE        = DARK
+GENERATE_LATEX         = NO
+
+HAVE_DOT               = YES
+CALL_GRAPH             = NO
+CALLER_GRAPH           = NO
+CLASS_GRAPH            = YES
+COLLABORATION_GRAPH    = NO
+
+QUIET                  = YES
+WARNINGS               = YES
+WARN_IF_UNDOCUMENTED   = NO

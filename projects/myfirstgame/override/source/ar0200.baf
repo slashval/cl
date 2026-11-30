@@ -1,0 +1,8 @@
+// Wayfarer's Courtyard Startup Script
+IF
+	OnCreation()
+THEN
+	RESPONSE #100
+		SetGlobal("COURTYARD_VISITED","GLOBAL",1)
+		Weather(0)
+END

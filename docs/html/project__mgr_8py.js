@@ -1,0 +1,28 @@
+var project__mgr_8py =
+[
+    [ "_img_to_pal_bytes", "project__mgr_8py.html#ad774d61677644cb353e95d842ea21867", null ],
+    [ "_load_font", "project__mgr_8py.html#a052bd11b4a97fda7cced9315b2dfba89", null ],
+    [ "_make_blank_are_bytes", "project__mgr_8py.html#a3a678b7d61d23f17ff5997d3bbbf49d5", null ],
+    [ "_make_blank_wed_bytes", "project__mgr_8py.html#a2d15af19f06636426df5d8273808e119", null ],
+    [ "_write_area_startup_tables", "project__mgr_8py.html#a724ad4cb6723b2e2f307d981a9a69328", null ],
+    [ "activate_project", "project__mgr_8py.html#a35ed0a9416d74755f14287a36e977015", null ],
+    [ "compile_all_module", "project__mgr_8py.html#a12e3971ea713585dd41e9e12ee2c6387", null ],
+    [ "create_project", "project__mgr_8py.html#a993891afcfce6d5f35f3397d5b1fa948", null ],
+    [ "default_project_manifest", "project__mgr_8py.html#ac161026d21480a2a3fcac991940d78b9", null ],
+    [ "generate_blank_area", "project__mgr_8py.html#a74128ce130a8fe21c9edbdb761705681", null ],
+    [ "generate_ui_plate", "project__mgr_8py.html#a5be18367362b08146841497a05db1f38", null ],
+    [ "get_active_project_path", "project__mgr_8py.html#a5516344965f961d0f176573647bfdaad", null ],
+    [ "list_projects", "project__mgr_8py.html#ab7fec54985126e7b350a3a83598ffc19", null ],
+    [ "load_project", "project__mgr_8py.html#abfaf7b4fed2974b3d0c85a3fb247e807", null ],
+    [ "save_project", "project__mgr_8py.html#a89df013b5842d563b6d684db558f8297", null ],
+    [ "search_module", "project__mgr_8py.html#a681070bc2fd92d6ab791bb387df8881f", null ],
+    [ "sync_runtime_back_to_project", "project__mgr_8py.html#a809564817162cc315755b4aa14689c19", null ],
+    [ "update_gemrb_cfg", "project__mgr_8py.html#a25e7a71247c1bd2fbb6ae7832e4f44cc", null ],
+    [ "update_worldmap_start_area", "project__mgr_8py.html#a9e4a3873200a4cc6311c134f5eebf571", null ],
+    [ "validate_module", "project__mgr_8py.html#a350934ca7c52c38d2b97cc658dfa530c", null ],
+    [ "ACTIVE_PROJ_FILE", "project__mgr_8py.html#ade566b2e40856f17735f70a68b1f689e", null ],
+    [ "ENGINE_BASE_DIR", "project__mgr_8py.html#aae7d3494f397c060bf587252e32647fc", null ],
+    [ "GEMRB_CFG_PATH", "project__mgr_8py.html#a72abb2503a840df3e47bccef6aea7bd4", null ],
+    [ "PROJECT_CFG_OVERRIDE", "project__mgr_8py.html#acce4d7ac5071bff86dfbafcb4373ff9a", null ],
+    [ "PROJECTS_DIR", "project__mgr_8py.html#a793dc38b44aaa1a477aad3b253203ed1", null ]
+];

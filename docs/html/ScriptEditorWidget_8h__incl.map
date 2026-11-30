@@ -1,0 +1,16 @@
+<map id="tools/chrome_tools_qt/src/ScriptEditorWidget.h" name="tools/chrome_tools_qt/src/ScriptEditorWidget.h">
+<area shape="rect" id="Node000001" title="Qt6 BAF/BCS GameScript &amp; Python GUIScript Editor with 1,800+ Entry API/IDS Inspector." alt="" coords="184,5,387,45"/>
+<area shape="rect" id="Node000002" href="$CliBridge_8h.html" title="Process bridge connecting Qt6 Chrome Tools widgets to the cl_toolkit Python backend." alt="" coords="93,93,187,119"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="252,48,175,89,172,84,249,43"/>
+<area shape="rect" id="Node000003" title=" " alt="" coords="5,167,107,192"/>
+<area shape="poly" id="edge4_Node000001_Node000003" title=" " alt="" coords="185,42,130,62,105,77,83,95,74,108,67,123,60,154,55,153,62,121,69,105,79,92,102,72,128,57,183,37"/>
+<area shape="rect" id="Node000005" title=" " alt="" coords="211,93,360,119"/>
+<area shape="poly" id="edge5_Node000001_Node000005" title=" " alt="" coords="288,46,288,79,283,79,283,46"/>
+<area shape="rect" id="Node000006" title=" " alt="" coords="385,93,458,119"/>
+<area shape="poly" id="edge6_Node000001_Node000006" title=" " alt="" coords="319,43,391,84,388,89,317,48"/>
+<area shape="rect" id="Node000007" title=" " alt="" coords="482,93,561,119"/>
+<area shape="poly" id="edge7_Node000001_Node000007" title=" " alt="" coords="343,43,475,87,473,92,341,48"/>
+<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="128,121,82,160,79,155,125,117"/>
+<area shape="rect" id="Node000004" title=" " alt="" coords="131,167,202,192"/>
+<area shape="poly" id="edge3_Node000002_Node000004" title=" " alt="" coords="147,118,160,153,155,155,142,120"/>
+</map>

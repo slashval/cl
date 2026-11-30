@@ -1,0 +1,451 @@
+{
+  "undo": [
+    {
+      "op": "script_save",
+      "label": "Save Script",
+      "changes": [
+        {
+          "rel": "src/ar0100.baf",
+          "before": "5eaba1b50c7bef0f4c1275c274d59cc3e38d1901",
+          "after": "3f9078b4769de617a9f849014b7244f90d2d1882"
+        }
+      ]
+    },
+    {
+      "op": "script_save",
+      "label": "Save Script",
+      "changes": [
+        {
+          "rel": "src/ar0100.baf",
+          "before": "3f9078b4769de617a9f849014b7244f90d2d1882",
+          "after": "3eb199f098deea79e60ac51af1fc11fb682389e1"
+        }
+      ]
+    },
+    {
+      "op": "script_save",
+      "label": "Save Script",
+      "changes": [
+        {
+          "rel": "src/ar0100.baf",
+          "before": "3eb199f098deea79e60ac51af1fc11fb682389e1",
+          "after": "3f9078b4769de617a9f849014b7244f90d2d1882"
+        }
+      ]
+    },
+    {
+      "op": "script_save",
+      "label": "Save Script",
+      "changes": [
+        {
+          "rel": "src/ar0100.baf",
+          "before": "3f9078b4769de617a9f849014b7244f90d2d1882",
+          "after": "b673759ce878a4305f36f3529a27f759b80b0e1f"
+        }
+      ]
+    },
+    {
+      "op": "script_save",
+      "label": "Save Script",
+      "changes": [
+        {
+          "rel": "src/ar0100.baf",
+          "before": "b673759ce878a4305f36f3529a27f759b80b0e1f",
+          "after": "42b197231092b4364505c5eb95cd6dc8a533af78"
+        }
+      ]
+    },
+    {
+      "op": "script_save",
+      "label": "Save Script",
+      "changes": [
+        {
+          "rel": "src/ar0100.baf",
+          "before": "42b197231092b4364505c5eb95cd6dc8a533af78",
+          "after": "1d7e445d6b60e00a11fa6522409fb83999a2a9d1"
+        }
+      ]
+    },
+    {
+      "op": "script_save",
+      "label": "Save Script",
+      "changes": [
+        {
+          "rel": "src/ar0100.baf",
+          "before": "1d7e445d6b60e00a11fa6522409fb83999a2a9d1",
+          "after": "a78b1522755e11c53d4cab27f454d483717eddbd"
+        }
+      ]
+    },
+    {
+      "op": "script_save",
+      "label": "Save Script",
+      "changes": [
+        {
+          "rel": "src/ar0100.baf",
+          "before": "a78b1522755e11c53d4cab27f454d483717eddbd",
+          "after": "ba921d41ebf9ce30aa99dbc1bce7241b1a2dedb1"
+        }
+      ]
+    },
+    {
+      "op": "script_save",
+      "label": "Save Script",
+      "changes": [
+        {
+          "rel": "src/ar0100.baf",
+          "before": "ba921d41ebf9ce30aa99dbc1bce7241b1a2dedb1",
+          "after": "42b197231092b4364505c5eb95cd6dc8a533af78"
+        }
+      ]
+    },
+    {
+      "op": "script_save",
+      "label": "Save Script",
+      "changes": [
+        {
+          "rel": "src/ar0100.baf",
+          "before": "42b197231092b4364505c5eb95cd6dc8a533af78",
+          "after": "3f9078b4769de617a9f849014b7244f90d2d1882"
+        }
+      ]
+    },
+    {
+      "op": "view_mode_set",
+      "label": "Update View Modes & UI Layout",
+      "changes": [
+        {
+          "rel": "ovr/project_config.json",
+          "before": "3fb689df116d81110586b7ab9637d2821fa3a999",
+          "after": "c41c1ba4f699eb616dc20457e9f5adbf32eb977d"
+        },
+        {
+          "rel": "proj/scl.clproj",
+          "before": "3fb689df116d81110586b7ab9637d2821fa3a999",
+          "after": "c41c1ba4f699eb616dc20457e9f5adbf32eb977d"
+        }
+      ]
+    },
+    {
+      "op": "view_mode_set",
+      "label": "Update View Modes & UI Layout",
+      "changes": [
+        {
+          "rel": "ovr/project_config.json",
+          "before": "c41c1ba4f699eb616dc20457e9f5adbf32eb977d",
+          "after": "26879f8cd3c63fbe61f3e5eccd85f0c2adcf29f4"
+        },
+        {
+          "rel": "proj/scl.clproj",
+          "before": "c41c1ba4f699eb616dc20457e9f5adbf32eb977d",
+          "after": "26879f8cd3c63fbe61f3e5eccd85f0c2adcf29f4"
+        }
+      ]
+    },
+    {
+      "op": "view_mode_set",
+      "label": "Update View Modes & UI Layout",
+      "changes": [
+        {
+          "rel": "ovr/project_config.json",
+          "before": "26879f8cd3c63fbe61f3e5eccd85f0c2adcf29f4",
+          "after": "172b35bafb8f2fbe775f0c8e91d79bb8dfefe270"
+        },
+        {
+          "rel": "proj/scl.clproj",
+          "before": "26879f8cd3c63fbe61f3e5eccd85f0c2adcf29f4",
+          "after": "172b35bafb8f2fbe775f0c8e91d79bb8dfefe270"
+        }
+      ]
+    },
+    {
+      "op": "view_mode_set",
+      "label": "Update View Modes & UI Layout",
+      "changes": [
+        {
+          "rel": "ovr/project_config.json",
+          "before": "172b35bafb8f2fbe775f0c8e91d79bb8dfefe270",
+          "after": "26879f8cd3c63fbe61f3e5eccd85f0c2adcf29f4"
+        },
+        {
+          "rel": "proj/scl.clproj",
+          "before": "172b35bafb8f2fbe775f0c8e91d79bb8dfefe270",
+          "after": "26879f8cd3c63fbe61f3e5eccd85f0c2adcf29f4"
+        }
+      ]
+    },
+    {
+      "op": "view_mode_set",
+      "label": "Update View Modes & UI Layout",
+      "changes": [
+        {
+          "rel": "ovr/project_config.json",
+          "before": "26879f8cd3c63fbe61f3e5eccd85f0c2adcf29f4",
+          "after": "33ff980ad03a38082a236817ca197b9dc63f8190"
+        },
+        {
+          "rel": "proj/scl.clproj",
+          "before": "26879f8cd3c63fbe61f3e5eccd85f0c2adcf29f4",
+          "after": "33ff980ad03a38082a236817ca197b9dc63f8190"
+        }
+      ]
+    },
+    {
+      "op": "view_mode_set",
+      "label": "Update View Modes & UI Layout",
+      "changes": [
+        {
+          "rel": "ovr/project_config.json",
+          "before": "33ff980ad03a38082a236817ca197b9dc63f8190",
+          "after": "d790f8a8314972cc75aaa538c33cab1775914e2b"
+        },
+        {
+          "rel": "proj/scl.clproj",
+          "before": "33ff980ad03a38082a236817ca197b9dc63f8190",
+          "after": "d790f8a8314972cc75aaa538c33cab1775914e2b"
+        }
+      ]
+    },
+    {
+      "op": "view_mode_set",
+      "label": "Update View Modes & UI Layout",
+      "changes": [
+        {
+          "rel": "ovr/project_config.json",
+          "before": "d790f8a8314972cc75aaa538c33cab1775914e2b",
+          "after": "b0e97fcc998f5ddae289fc6ec0225021c779424a"
+        },
+        {
+          "rel": "proj/scl.clproj",
+          "before": "d790f8a8314972cc75aaa538c33cab1775914e2b",
+          "after": "b0e97fcc998f5ddae289fc6ec0225021c779424a"
+        }
+      ]
+    },
+    {
+      "op": "view_mode_set",
+      "label": "Update View Modes & UI Layout",
+      "changes": [
+        {
+          "rel": "ovr/project_config.json",
+          "before": "b0e97fcc998f5ddae289fc6ec0225021c779424a",
+          "after": "460ade38182a4be560370e5eb9506fbe78cc7f20"
+        },
+        {
+          "rel": "proj/scl.clproj",
+          "before": "b0e97fcc998f5ddae289fc6ec0225021c779424a",
+          "after": "460ade38182a4be560370e5eb9506fbe78cc7f20"
+        }
+      ]
+    },
+    {
+      "op": "view_mode_set",
+      "label": "Update View Modes & UI Layout",
+      "changes": [
+        {
+          "rel": "ovr/project_config.json",
+          "before": "460ade38182a4be560370e5eb9506fbe78cc7f20",
+          "after": "f06fe9feff457b4ef4e87afd5b74b19cb525b47d"
+        },
+        {
+          "rel": "proj/scl.clproj",
+          "before": "460ade38182a4be560370e5eb9506fbe78cc7f20",
+          "after": "f06fe9feff457b4ef4e87afd5b74b19cb525b47d"
+        }
+      ]
+    },
+    {
+      "op": "view_mode_set",
+      "label": "Update View Modes & UI Layout",
+      "changes": [
+        {
+          "rel": "ovr/project_config.json",
+          "before": "f06fe9feff457b4ef4e87afd5b74b19cb525b47d",
+          "after": "bf62ccb72ecbae547b2e8a56776fab19f79e1b54"
+        },
+        {
+          "rel": "proj/scl.clproj",
+          "before": "f06fe9feff457b4ef4e87afd5b74b19cb525b47d",
+          "after": "bf62ccb72ecbae547b2e8a56776fab19f79e1b54"
+        }
+      ]
+    },
+    {
+      "op": "view_mode_set",
+      "label": "Update View Modes & UI Layout",
+      "changes": [
+        {
+          "rel": "ovr/project_config.json",
+          "before": "bf62ccb72ecbae547b2e8a56776fab19f79e1b54",
+          "after": "f12d7966bd8d417fb10d184aa9aef7316c654b1f"
+        },
+        {
+          "rel": "proj/scl.clproj",
+          "before": "bf62ccb72ecbae547b2e8a56776fab19f79e1b54",
+          "after": "f12d7966bd8d417fb10d184aa9aef7316c654b1f"
+        }
+      ]
+    },
+    {
+      "op": "view_mode_set",
+      "label": "Update View Modes & UI Layout",
+      "changes": [
+        {
+          "rel": "ovr/project_config.json",
+          "before": "f12d7966bd8d417fb10d184aa9aef7316c654b1f",
+          "after": "d635553f07199661feb50e83379fc0adcc8de5a8"
+        },
+        {
+          "rel": "proj/scl.clproj",
+          "before": "f12d7966bd8d417fb10d184aa9aef7316c654b1f",
+          "after": "d635553f07199661feb50e83379fc0adcc8de5a8"
+        }
+      ]
+    },
+    {
+      "op": "project_save",
+      "label": "Update Project Settings",
+      "changes": [
+        {
+          "rel": "ovr/project_config.json",
+          "before": "d635553f07199661feb50e83379fc0adcc8de5a8",
+          "after": "3b6eadc12a1320314d18686230141b09f95eef6b"
+        },
+        {
+          "rel": "proj/scl.clproj",
+          "before": "d635553f07199661feb50e83379fc0adcc8de5a8",
+          "after": "3b6eadc12a1320314d18686230141b09f95eef6b"
+        }
+      ]
+    },
+    {
+      "op": "view_mode_set",
+      "label": "Update View Modes & UI Layout",
+      "changes": [
+        {
+          "rel": "ovr/project_config.json",
+          "before": "3b6eadc12a1320314d18686230141b09f95eef6b",
+          "after": "ae41a4a38a2fbfac0af96d578e67538d01f76874"
+        },
+        {
+          "rel": "proj/scl.clproj",
+          "before": "3b6eadc12a1320314d18686230141b09f95eef6b",
+          "after": "ae41a4a38a2fbfac0af96d578e67538d01f76874"
+        }
+      ]
+    },
+    {
+      "op": "view_mode_set",
+      "label": "Update View Modes & UI Layout",
+      "changes": [
+        {
+          "rel": "ovr/project_config.json",
+          "before": "ae41a4a38a2fbfac0af96d578e67538d01f76874",
+          "after": "c19d502153e5d80e8839d06508c96af23bff21c3"
+        },
+        {
+          "rel": "proj/scl.clproj",
+          "before": "ae41a4a38a2fbfac0af96d578e67538d01f76874",
+          "after": "c19d502153e5d80e8839d06508c96af23bff21c3"
+        }
+      ]
+    },
+    {
+      "op": "view_mode_set",
+      "label": "Update View Modes & UI Layout",
+      "changes": [
+        {
+          "rel": "ovr/project_config.json",
+          "before": "c19d502153e5d80e8839d06508c96af23bff21c3",
+          "after": "3625f6bb246d9ad3e8793fb377b5fe488ba9affa"
+        },
+        {
+          "rel": "proj/scl.clproj",
+          "before": "c19d502153e5d80e8839d06508c96af23bff21c3",
+          "after": "3625f6bb246d9ad3e8793fb377b5fe488ba9affa"
+        }
+      ]
+    },
+    {
+      "op": "view_mode_set",
+      "label": "Update View Modes & UI Layout",
+      "changes": [
+        {
+          "rel": "ovr/project_config.json",
+          "before": "3625f6bb246d9ad3e8793fb377b5fe488ba9affa",
+          "after": "ac1a6f50f37341ae56eafd0d467d7c6b96042b98"
+        },
+        {
+          "rel": "proj/scl.clproj",
+          "before": "3625f6bb246d9ad3e8793fb377b5fe488ba9affa",
+          "after": "ac1a6f50f37341ae56eafd0d467d7c6b96042b98"
+        }
+      ]
+    },
+    {
+      "op": "view_mode_set",
+      "label": "Update View Modes & UI Layout",
+      "changes": [
+        {
+          "rel": "ovr/project_config.json",
+          "before": "ac1a6f50f37341ae56eafd0d467d7c6b96042b98",
+          "after": "617707899d94586e768e540b635cb4a963753b3b"
+        },
+        {
+          "rel": "proj/scl.clproj",
+          "before": "ac1a6f50f37341ae56eafd0d467d7c6b96042b98",
+          "after": "617707899d94586e768e540b635cb4a963753b3b"
+        }
+      ]
+    },
+    {
+      "op": "view_mode_set",
+      "label": "Update View Modes & UI Layout",
+      "changes": [
+        {
+          "rel": "ovr/project_config.json",
+          "before": "617707899d94586e768e540b635cb4a963753b3b",
+          "after": "241bd2b792c87d18309d955a467e1bda7be3715c"
+        },
+        {
+          "rel": "proj/scl.clproj",
+          "before": "617707899d94586e768e540b635cb4a963753b3b",
+          "after": "241bd2b792c87d18309d955a467e1bda7be3715c"
+        }
+      ]
+    },
+    {
+      "op": "view_mode_set",
+      "label": "Update View Modes & UI Layout",
+      "changes": [
+        {
+          "rel": "ovr/project_config.json",
+          "before": "241bd2b792c87d18309d955a467e1bda7be3715c",
+          "after": "85394c1ed776a5f1866e17768ece8de3153e2378"
+        },
+        {
+          "rel": "proj/scl.clproj",
+          "before": "241bd2b792c87d18309d955a467e1bda7be3715c",
+          "after": "85394c1ed776a5f1866e17768ece8de3153e2378"
+        }
+      ]
+    },
+    {
+      "op": "project_save",
+      "label": "Update Project Settings",
+      "changes": [
+        {
+          "rel": "ovr/project_config.json",
+          "before": "85394c1ed776a5f1866e17768ece8de3153e2378",
+          "after": "3b6eadc12a1320314d18686230141b09f95eef6b"
+        },
+        {
+          "rel": "proj/scl.clproj",
+          "before": "85394c1ed776a5f1866e17768ece8de3153e2378",
+          "after": "3b6eadc12a1320314d18686230141b09f95eef6b"
+        }
+      ]
+    }
+  ],
+  "redo": []
+}

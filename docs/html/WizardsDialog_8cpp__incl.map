@@ -1,0 +1,43 @@
+<map id="tools/chrome_tools_qt/src/WizardsDialog.cpp" name="tools/chrome_tools_qt/src/WizardsDialog.cpp">
+<area shape="rect" id="Node000001" title="Guided Creation Wizards, Module Validator, and Global Search &amp; Jump dialogs." alt="" coords="1011,5,1201,45"/>
+<area shape="rect" id="Node000002" href="$WizardsDialog_8h.html" title=" " alt="" coords="61,93,189,119"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="1011,36,248,96,203,100,202,95,247,91,1010,31"/>
+<area shape="rect" id="Node000004" title=" " alt="" coords="158,240,259,265"/>
+<area shape="poly" id="edge14_Node000001_Node000004" title=" " alt="" coords="1011,32,822,39,598,52,402,71,333,82,294,96,273,116,262,137,255,163,243,193,224,229,219,227,238,191,250,161,257,136,268,113,291,91,331,77,401,65,598,47,821,34,1010,27"/>
+<area shape="rect" id="Node000007" title=" " alt="" coords="304,93,401,119"/>
+<area shape="poly" id="edge7_Node000001_Node000007" title=" " alt="" coords="1011,36,747,58,416,96,415,91,746,53,1010,31"/>
+<area shape="rect" id="Node000008" title=" " alt="" coords="425,93,528,119"/>
+<area shape="poly" id="edge8_Node000001_Node000008" title=" " alt="" coords="1011,39,800,62,542,96,541,91,799,57,1010,34"/>
+<area shape="rect" id="Node000009" title=" " alt="" coords="552,93,695,119"/>
+<area shape="poly" id="edge9_Node000001_Node000009" title=" " alt="" coords="1011,45,708,94,707,88,1010,39"/>
+<area shape="rect" id="Node000010" title=" " alt="" coords="719,93,829,119"/>
+<area shape="poly" id="edge10_Node000001_Node000010" title=" " alt="" coords="1027,48,836,93,835,88,1026,43"/>
+<area shape="rect" id="Node000011" title=" " alt="" coords="853,93,964,119"/>
+<area shape="poly" id="edge11_Node000001_Node000011" title=" " alt="" coords="1060,48,952,91,950,86,1058,43"/>
+<area shape="rect" id="Node000012" title=" " alt="" coords="988,93,1099,119"/>
+<area shape="poly" id="edge12_Node000001_Node000012" title=" " alt="" coords="1093,47,1063,84,1059,81,1089,44"/>
+<area shape="rect" id="Node000013" title=" " alt="" coords="1123,93,1217,119"/>
+<area shape="poly" id="edge13_Node000001_Node000013" title=" " alt="" coords="1124,44,1154,81,1150,84,1119,47"/>
+<area shape="rect" id="Node000014" title=" " alt="" coords="1242,93,1309,119"/>
+<area shape="poly" id="edge15_Node000001_Node000014" title=" " alt="" coords="1148,43,1239,85,1237,90,1145,48"/>
+<area shape="rect" id="Node000015" title=" " alt="" coords="1333,93,1417,119"/>
+<area shape="poly" id="edge16_Node000001_Node000015" title=" " alt="" coords="1171,43,1324,87,1322,92,1170,48"/>
+<area shape="rect" id="Node000016" title=" " alt="" coords="1442,93,1557,119"/>
+<area shape="poly" id="edge17_Node000001_Node000016" title=" " alt="" coords="1201,43,1429,88,1428,93,1200,48"/>
+<area shape="rect" id="Node000017" title=" " alt="" coords="1581,93,1687,119"/>
+<area shape="poly" id="edge18_Node000001_Node000017" title=" " alt="" coords="1202,37,1567,90,1567,96,1201,42"/>
+<area shape="rect" id="Node000018" title=" " alt="" coords="1711,93,1797,119"/>
+<area shape="poly" id="edge19_Node000001_Node000018" title=" " alt="" coords="1202,32,1424,54,1698,91,1697,96,1424,60,1201,37"/>
+<area shape="rect" id="Node000019" title=" " alt="" coords="1821,93,1933,119"/>
+<area shape="poly" id="edge20_Node000001_Node000019" title=" " alt="" coords="1202,31,1470,54,1807,91,1807,96,1470,59,1201,36"/>
+<area shape="rect" id="Node000020" title=" " alt="" coords="1957,93,2068,119"/>
+<area shape="poly" id="edge21_Node000001_Node000020" title=" " alt="" coords="1202,29,1526,50,1732,68,1944,91,1943,96,1732,73,1526,56,1202,34"/>
+<area shape="rect" id="Node000003" href="$CliBridge_8h.html" title="Process bridge connecting Qt6 Chrome Tools widgets to the cl_toolkit Python backend." alt="" coords="37,167,130,192"/>
+<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="120,120,99,156,95,153,116,118"/>
+<area shape="rect" id="Node000005" title=" " alt="" coords="5,240,76,265"/>
+<area shape="poly" id="edge6_Node000002_Node000005" title=" " alt="" coords="89,121,54,139,39,152,27,168,22,182,22,197,31,227,25,228,17,198,17,181,22,165,35,149,51,135,87,116"/>
+<area shape="rect" id="Node000006" title=" " alt="" coords="154,167,229,192"/>
+<area shape="poly" id="edge5_Node000002_Node000006" title=" " alt="" coords="138,117,173,155,169,158,134,121"/>
+<area shape="poly" id="edge3_Node000003_Node000004" title=" " alt="" coords="105,190,178,231,175,235,102,194"/>
+<area shape="poly" id="edge4_Node000003_Node000005" title=" " alt="" coords="79,194,57,230,52,227,74,191"/>
+</map>

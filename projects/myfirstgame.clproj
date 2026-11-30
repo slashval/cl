@@ -1,0 +1,118 @@
+{
+  "schema_version": 1,
+  "id": "myfirstgame",
+  "title": "My First Game: Echoes of the Courtyard",
+  "subtitle": "Complete RPG Starter & Chrome Tools Tutorial",
+  "author": "Chrome Tools Starter",
+  "version": "1.0.0",
+  "engine": {
+    "width": 800,
+    "height": 600,
+    "fullscreen": false,
+    "skip_title": false,
+    "theme_music": "theme.mus",
+    "start_area": "AR0200",
+    "start_x": 640,
+    "start_y": 540
+  },
+  "title_screen": {
+    "background": "startwin",
+    "new_game_label": "Begin Adventure",
+    "allow_custom_name": true,
+    "default_name": "Aria",
+    "guide_title": "My First Game \u2014 Player & Modder Guide",
+    "guide_text": "Welcome to MY FIRST GAME: ECHOES OF THE COURTYARD!\n\nOBJECTIVE:\n1. Speak with Elder Vance in the Courtyard (AR0200) to accept the Archivist Signet quest.\n2. Check the Supply Chest for the Vault Iron Key, or trade with Quartermaster Vera.\n3. Enter the North Gate into The Sunken Vault (AR0201) and recover the Archivist's Signet.\n4. Return to Elder Vance or test choices in DIALOG VIEW (press D).\n\nCHROME TOOLS TUTORIAL:\nOpen projects/myfirstgame.clproj in Chrome Tools to edit every area, container, door, store, spell, script, and dialog."
+  },
+  "options_defaults": {
+    "difficulty": 2,
+    "subtitles": true,
+    "mouse_scroll": 36,
+    "tooltip_delay": 500,
+    "brightness": 22,
+    "contrast": 1,
+    "audio_enabled": true
+  },
+  "party": [
+    {
+      "slot": 1,
+      "cre": "protagon",
+      "name": "Aria",
+      "sound": "male001",
+      "str": 14,
+      "portrait": "port1"
+    },
+    {
+      "slot": 2,
+      "cre": "protagon",
+      "name": "Rowan",
+      "sound": "male001",
+      "str": 13,
+      "portrait": "port2"
+    }
+  ],
+  "variables": [
+    {
+      "name": "COURAGE",
+      "label": "Courage",
+      "initial": 50,
+      "min": 0,
+      "max": 100
+    },
+    {
+      "name": "GOLD_COIN",
+      "label": "Gold",
+      "initial": 150,
+      "min": 0,
+      "max": 99999
+    },
+    {
+      "name": "QUEST_STEP",
+      "label": "Quest",
+      "initial": 0,
+      "min": 0,
+      "max": 3
+    }
+  ],
+  "world_view": {
+    "banner": "My First Game // Wayfarer's Courtyard (AR0200)",
+    "hud_plate": "purple",
+    "primary_portrait": "port1",
+    "gauges": [
+      "COURAGE",
+      "GOLD_COIN",
+      "QUEST_STEP"
+    ],
+    "action_label": "Dialog View"
+  },
+  "dialog_view": {
+    "dialog_mode": "cinematic",
+    "title": "My First Game \u2014 DIALOG VIEW",
+    "scene_plate": "dlgscene",
+    "window": {
+      "center_on_screen": true,
+      "x": 60,
+      "y": 16,
+      "w": 720,
+      "h": 420,
+      "bg_r": 12,
+      "bg_g": 16,
+      "bg_b": 22,
+      "bg_a": 244,
+      "speaker_r": 255,
+      "speaker_g": 220,
+      "speaker_b": 120,
+      "text_r": 232,
+      "text_g": 238,
+      "text_b": 246
+    },
+    "flags": {
+      "show_scene_plate": true,
+      "show_npc_portrait": true,
+      "show_speaker_name": true,
+      "show_hud_gauges": true,
+      "dim_background": true,
+      "allow_esc_close": true
+    }
+  },
+  "ui_layout": {}
+}

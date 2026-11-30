@@ -1,0 +1,17 @@
+<map id="tools/chrome_tools_qt/src/MainWindow.h" name="tools/chrome_tools_qt/src/MainWindow.h">
+<area shape="rect" id="Node000001" title="Top&#45;level Qt6 MainWindow for Chrome Tools (Modular Aurora&#45;style Production Suite)." alt="" coords="339,5,503,45"/>
+<area shape="rect" id="Node000002" href="$CliBridge_8h.html" title="Process bridge connecting Qt6 Chrome Tools widgets to the cl_toolkit Python backend." alt="" coords="64,93,157,119"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="348,48,170,92,169,87,346,43"/>
+<area shape="rect" id="Node000005" title=" " alt="" coords="181,93,339,119"/>
+<area shape="poly" id="edge4_Node000001_Node000005" title=" " alt="" coords="384,48,297,90,295,85,382,43"/>
+<area shape="rect" id="Node000006" title=" " alt="" coords="363,93,479,119"/>
+<area shape="poly" id="edge5_Node000001_Node000006" title=" " alt="" coords="424,46,424,79,419,79,419,46"/>
+<area shape="rect" id="Node000007" title=" " alt="" coords="503,93,563,119"/>
+<area shape="poly" id="edge6_Node000001_Node000007" title=" " alt="" coords="450,43,507,83,504,87,447,48"/>
+<area shape="rect" id="Node000008" title=" " alt="" coords="588,93,671,119"/>
+<area shape="poly" id="edge7_Node000001_Node000008" title=" " alt="" coords="472,43,587,86,585,91,470,48"/>
+<area shape="rect" id="Node000003" title=" " alt="" coords="5,167,107,192"/>
+<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="104,121,75,157,71,154,100,117"/>
+<area shape="rect" id="Node000004" title=" " alt="" coords="131,167,202,192"/>
+<area shape="poly" id="edge3_Node000002_Node000004" title=" " alt="" coords="122,117,151,154,147,157,118,121"/>
+</map>
