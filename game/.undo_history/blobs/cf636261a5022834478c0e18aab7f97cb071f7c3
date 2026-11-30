@@ -31,7 +31,7 @@
     }
   },
   "engine": {
-    "fullscreen": true,
+    "fullscreen": false,
     "height": 600,
     "skip_title": true,
     "start_area": "AR0100",
@@ -130,10 +130,10 @@
         "text_b": 255,
         "text_g": 240,
         "text_r": 225,
-        "visible": true,
+        "visible": false,
         "w": 180,
-        "x": 40,
-        "y": 470
+        "x": 292,
+        "y": 478
       },
       "new_game_btn": {
         "label": "",
@@ -144,14 +144,14 @@
         "bg_g": 42,
         "bg_r": 32,
         "h": 32,
-        "label": "OPT",
+        "label": "OPTIONS",
         "text_b": 255,
         "text_g": 240,
         "text_r": 225,
-        "visible": true,
+        "visible": false,
         "w": 180,
-        "x": 232,
-        "y": 470
+        "x": 534,
+        "y": 384
       },
       "quit_btn": {
         "label": "Quit",
@@ -190,7 +190,7 @@
         "bg_g": 42,
         "bg_r": 32,
         "h": 30,
-        "label": "Guide",
+        "label": "QUEST",
         "text_b": 255,
         "text_g": 240,
         "text_r": 225,
@@ -217,7 +217,7 @@
         "bg_g": 42,
         "bg_r": 32,
         "h": 30,
-        "label": "Options",
+        "label": "OPTIONS",
         "text_b": 255,
         "text_g": 240,
         "text_r": 225,
@@ -238,7 +238,7 @@
         "text_b": 155,
         "text_g": 225,
         "text_r": 240,
-        "visible": true,
+        "visible": false,
         "w": 520,
         "x": 22,
         "y": 194

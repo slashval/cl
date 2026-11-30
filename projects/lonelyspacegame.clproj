@@ -58,6 +58,14 @@
       "slot": 1,
       "sound": "male001",
       "str": 14
+    },
+    {
+      "cre": "protagon",
+      "name": "December",
+      "portrait": "portr1L",
+      "slot": 2,
+      "sound": "male001",
+      "str": 13
     }
   ],
   "schema_version": 1,
