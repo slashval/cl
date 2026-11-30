@@ -14,5 +14,17 @@ END
 
 IF ~~ THEN BEGIN 2
   SAY #129 /* ~Okay, what would you like to talk about?~ */
+  IF ~~ THEN REPLY #132 /* ~I want to know more about thing A.~ */ GOTO 3
+  IF ~~ THEN REPLY #135 /* ~I wnt to know more about thing B.~ */ GOTO 4
+  IF ~~ THEN REPLY #120 /* ~Farewell.~ */ EXIT
+END
+
+IF ~~ THEN BEGIN 3
+  SAY #137 /* ~Here is what you want to know about thing A.~ */
+  IF ~~ THEN REPLY #120 /* ~Farewell.~ */ EXIT
+END
+
+IF ~~ THEN BEGIN 4
+  SAY #136 /* ~Here is what you want to know bout thing B.~ */
   IF ~~ THEN REPLY #120 /* ~Farewell.~ */ EXIT
 END

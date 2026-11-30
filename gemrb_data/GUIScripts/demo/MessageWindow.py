@@ -175,7 +175,7 @@ def _run_autotest():
 	ScenePlate.SetPlate("plt_override")
 	assert ScenePlate.ResolveScenePlate({"Dialog": "NPC01", "StateIndex": 0, "SpeakerScriptName": "npc01", "Speaker": ""}, cfg) == "plt_override"
 	ScenePlate.ClearPlate()
-	plate = ScenePlate.ResolveScenePlate({"Dialog": "NPC01", "StateIndex": 0, "SpeakerScriptName": "npc01", "Speaker": ""}, cfg)
+	plate = ScenePlate.SetPlate.ResolveScenePlate({"Dialog": "NPC01", "StateIndex": 0, "SpeakerScriptName": "npc01", "Speaker": ""}, cfg)
 	assert isinstance(plate, str) and len(plate) > 0
 
 	AdjustPrimaryVariable()

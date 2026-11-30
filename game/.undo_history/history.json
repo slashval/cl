@@ -1,60 +1,68 @@
 {
   "undo": [
     {
-      "op": "dialog_save",
-      "label": "Edit Dialog",
+      "op": "script_new",
+      "label": "Create Script",
       "changes": [
         {
-          "rel": "ovr/npc01.dlg",
-          "before": "ecd6faf7a0703c1aa254a131115a3e1492a62a07",
-          "after": "f912cda469ae808c4fc16b6be84542477e193146"
-        },
-        {
-          "rel": "src/npc01.d",
-          "before": "b6d4f4a42b9c62e8f7c5ffcc97439139162ee9e3",
-          "after": "3db014358229d4379a50de439e9eba1ec2f51fa5"
-        },
-        {
-          "rel": "tlk/dialog.tlk",
-          "before": "4ee32a3d730992e9f3165a57d6458d5e656ae139",
-          "after": "455670987ecb6cc1cf98734ddb79d11c1e2dd3bf"
+          "rel": "gui/CustomHud.py",
+          "before": null,
+          "after": "eb5a1de3edf551de7006d80d8fdfb3b02c8d733e"
         }
       ]
     },
     {
-      "op": "dialog_save",
-      "label": "Edit Dialog",
+      "op": "script_save",
+      "label": "Save Script",
       "changes": [
         {
-          "rel": "ovr/npc01.dlg",
-          "before": "f912cda469ae808c4fc16b6be84542477e193146",
-          "after": "a77f39596a0cc7d9d261467951c913a408d332de"
-        },
-        {
-          "rel": "src/npc01.d",
-          "before": "3db014358229d4379a50de439e9eba1ec2f51fa5",
-          "after": "0e61f21ffde95c1bc441c2732a09b90b3006e410"
+          "rel": "gui/CustomHud.py",
+          "before": "eb5a1de3edf551de7006d80d8fdfb3b02c8d733e",
+          "after": "eb04bca8ca639ff79e5cba6cd867aa49b1e7a1ad"
         }
       ]
     },
     {
-      "op": "dialog_save",
-      "label": "Edit Dialog",
+      "op": "script_save",
+      "label": "Save Script",
       "changes": [
         {
-          "rel": "ovr/npc01.dlg",
-          "before": "a77f39596a0cc7d9d261467951c913a408d332de",
-          "after": "4517251ba40bf5e671861844f7132c23e5478d2c"
-        },
+          "rel": "gui/CustomHud.py",
+          "before": "eb04bca8ca639ff79e5cba6cd867aa49b1e7a1ad",
+          "after": "eb5a1de3edf551de7006d80d8fdfb3b02c8d733e"
+        }
+      ]
+    },
+    {
+      "op": "script_save",
+      "label": "Save Script",
+      "changes": [
         {
-          "rel": "src/npc01.d",
-          "before": "0e61f21ffde95c1bc441c2732a09b90b3006e410",
-          "after": "426fe8c391c5b102f5f448fb3e112e73f5109d62"
-        },
+          "rel": "gui/Start.py",
+          "before": "71785d1e9484f5c13ff34b81ee63ac99f9791e2b",
+          "after": "b2dff8335db0218cf9c7ca918921e5b08c427fbd"
+        }
+      ]
+    },
+    {
+      "op": "script_save",
+      "label": "Save Script",
+      "changes": [
         {
-          "rel": "tlk/dialog.tlk",
-          "before": "455670987ecb6cc1cf98734ddb79d11c1e2dd3bf",
-          "after": "c9b1ba1cbcf2de01973b88c3fbbbd90aa58cdcc8"
+          "rel": "gui/Start.py",
+          "before": "b2dff8335db0218cf9c7ca918921e5b08c427fbd",
+          "after": "71785d1e9484f5c13ff34b81ee63ac99f9791e2b"
+        }
+      ]
+    },
+    {
+      "op": "script_save",
+      "label": "Save Script",
+      "changes": [
+        {
+          "rel": "gui/MessageWindow.py",
+          "before": "6492ade924b327f9495c880c1cd90a768411c963",
+          "after": "570d743c096a004a954ee08106b3e4893925643b"
         }
       ]
     }
