@@ -27,6 +27,16 @@ cmake --build tools/chrome_tools_qt/build -j$(nproc)
 # for GemRB edits
 cmake --build engine/build -j$(nproc)
 
+# for verification
+./chrome-tools --verify
+./run_dev.sh --verify
+
+# for repo updates
+
+git add .
+git commit -m "Some bullshit got broke"
+git push origin main
+
 ```
 
 `
