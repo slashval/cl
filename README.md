@@ -1,7 +1,8 @@
-# CHROME TOOLS {#mainpage}
+# CHROME TOOLS EDITOR
 
-The game engine toolset for Supernatural: Chrome Lamented and Lonely Space Game.
-Currently a flaming piece of hot garbage, working on fixes.
+The toolset for Supernatural: Chrome Lamented and Lonely Space Game.
+Currently a flaming piece of hot garbage, working on fixes. Currently
+powered by a modified GemRB, Qt6, and cl-tools.
 
 ## WHAT THE FUCK DO I  DO
 ```bash
