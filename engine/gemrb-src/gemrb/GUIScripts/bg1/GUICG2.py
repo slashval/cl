@@ -1,0 +1,127 @@
+# SPDX-FileCopyrightText: 2003 Contributors to the GemRB project <https://gemrb.org>
+#
+# SPDX-License-Identifier: GPL-2.0-or-later
+
+#character generation, class (GUICG2)
+import GemRB
+from GUIDefines import *
+from ie_stats import *
+import CharGenCommon
+import GUICommon
+import CommonTables
+
+
+ClassWindow = 0
+TextAreaControl = 0
+DoneButton = 0
+
+def OnLoad():
+	global ClassWindow, TextAreaControl, DoneButton
+
+	MyChar = GemRB.GetVar ("Slot")
+	
+	GemRB.SetVar("Class",0)
+	GemRB.SetVar("Multi Class",0)
+	GemRB.SetVar("Specialist",0)
+	GemRB.SetVar("Class Kit",0)
+	
+	ClassCount = CommonTables.Classes.GetRowCount()+1
+	ClassWindow = GemRB.LoadWindow(2, "GUICG")
+
+	#radiobutton groups must be set up before doing anything else to them
+	for i in range(1,ClassCount):
+		ClassName = CommonTables.Classes.GetRowName (i-1)
+		if CommonTables.Classes.GetValue(ClassName, "MULTI"):
+			continue
+			
+		Button = ClassWindow.GetControl(i+1)
+		Button.SetFlags(IE_GUI_BUTTON_RADIOBUTTON, OP_OR)
+		Button.SetState(IE_GUI_BUTTON_DISABLED)
+
+	GemRB.SetVar("MAGESCHOOL",0) 
+	HasMulti = 0
+	RaceName = GUICommon.GetRaceRowName (MyChar)
+	ClassRaceTable = GemRB.LoadTable ("clsrcreq")
+	for i in range(1,ClassCount):
+		ClassName = CommonTables.Classes.GetRowName(i-1)
+		Allowed = ClassRaceTable.GetValue (ClassName, RaceName, GTV_INT)
+		if CommonTables.Classes.GetValue (ClassName, "MULTI"):
+			if Allowed!=0:
+				HasMulti = 1
+			continue
+			
+		Button = ClassWindow.GetControl(i+1)
+		
+		t = CommonTables.ClassText.GetValue (ClassName, "LOWER")
+		Button.SetText(t )
+
+		if Allowed==2:
+			GemRB.SetVar("MAGESCHOOL",5) #illusionist
+		if Allowed!=1:
+			continue
+		Button.SetState(IE_GUI_BUTTON_ENABLED)
+		Button.OnPress (ClassPress)
+		Button.SetVarAssoc("Class", i)
+
+	MultiClassButton = ClassWindow.GetControl(10)
+	MultiClassButton.SetText(11993)
+	if HasMulti == 0:
+		MultiClassButton.SetState(IE_GUI_BUTTON_DISABLED)
+
+	Allowed = ClassRaceTable.GetValue ("MAGE", RaceName, GTV_INT)
+	SpecialistButton = ClassWindow.GetControl(11)
+	SpecialistButton.SetText(11994)
+	if Allowed == 0:
+		SpecialistButton.SetState(IE_GUI_BUTTON_DISABLED)
+	
+	BackButton = ClassWindow.GetControl(14)
+	BackButton.SetText(15416)
+	DoneButton = ClassWindow.GetControl(0)
+	DoneButton.SetText(11973)
+	DoneButton.MakeDefault()
+
+	TextAreaControl = ClassWindow.GetControl(13)
+
+	ClassName = GUICommon.GetClassRowName (GemRB.GetVar ("Class")-1, "index")
+	if ClassName == "":
+		TextAreaControl.SetText(17242)
+		DoneButton.SetState(IE_GUI_BUTTON_DISABLED)
+	else:
+		TextAreaControl.SetText (CommonTables.ClassText.GetValue (ClassName, "DESCSTR"))
+		DoneButton.SetState(IE_GUI_BUTTON_ENABLED)
+
+	MultiClassButton.OnPress (MultiClassPress)
+	SpecialistButton.OnPress (SpecialistPress)
+	DoneButton.OnPress (NextPress)
+	BackButton.OnPress (lambda: CharGenCommon.back(ClassWindow))
+	ClassWindow.ShowModal(MODAL_SHADOW_GRAY)
+	return
+
+def MultiClassPress():
+	ClassWindow.Close ()
+	GemRB.SetVar("Multi Class",1)
+	CharGenCommon.next()
+
+def SpecialistPress():
+	ClassWindow.Close ()
+	GemRB.SetVar("Specialist",1)
+
+	GemRB.SetVar("Class Kit", 0)
+	GemRB.SetVar("Class", 6)
+	CharGenCommon.next()
+	
+def ClassPress():
+	ClassName = GUICommon.GetClassRowName (GemRB.GetVar ("Class")-1, "index")
+	TextAreaControl.SetText (CommonTables.ClassText.GetValue (ClassName, "DESCSTR"))
+	DoneButton.SetState(IE_GUI_BUTTON_ENABLED)
+	return
+
+def NextPress():
+	ClassWindow.Close()
+	# find the class from the class table
+	ClassName = GUICommon.GetClassRowName (GemRB.GetVar ("Class")-1, "index")
+	Class = CommonTables.ClassText.GetValue (ClassName, "CLASSID")
+	MyChar = GemRB.GetVar ("Slot")
+	GemRB.SetPlayerStat (MyChar, IE_CLASS, Class)
+	CharGenCommon.next()
+	

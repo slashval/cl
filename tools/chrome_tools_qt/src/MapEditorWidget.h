@@ -4,6 +4,7 @@
 #include <QJsonObject>
 #include <QWidget>
 
+class QAction;
 class QCheckBox;
 class QComboBox;
 class QGraphicsPixmapItem;
@@ -47,6 +48,8 @@ public:
     void loadArea(const QString& areaName);
     void refreshTextures();
     QString currentArea() const { return m_areaName; }
+    bool hasUnsavedChanges() const { return m_areaScriptDirty || m_objDirty; }
+    bool saveIfDirty();
 
 signals:
     void statusMessage(const QString& msg, bool isError = false);
@@ -79,6 +82,8 @@ private:
     void selectObject(const QString& kind, int index);
     void updateInspectorVisibility();
     void handleCanvasClick(const QPointF& scenePos);
+    void placeToolAt(ToolMode mode, const QPointF& scenePos);
+    void showCanvasContextMenu(const QPoint& viewPos, const QPointF& scenePos, const QString& hitKind, int hitIndex);
     void handleCanvasDrag(const QPointF& scenePos);
     void handleCanvasRelease();
     void commitObjectMove(const QString& kind, int index, int x, int y);
@@ -93,6 +98,9 @@ private:
     QString m_selectedKind;
     int m_selectedIndex = -1;
     QList<QPointF> m_paintPoints;
+    bool m_areaScriptDirty = false;
+    bool m_objDirty = false;
+    bool m_loadingUi = false;
 
     CanvasView* m_view = nullptr;
     QGraphicsScene* m_scene = nullptr;
@@ -105,13 +113,13 @@ private:
     QComboBox* m_creCombo = nullptr;
     QSpinBox* m_brushSpin = nullptr;
 
-    QCheckBox* m_chkGrid = nullptr;
-    QCheckBox* m_chkWalkmesh = nullptr;
-    QCheckBox* m_chkLightmap = nullptr;
-    QCheckBox* m_chkActors = nullptr;
-    QCheckBox* m_chkRegions = nullptr;
-    QCheckBox* m_chkContainersDoors = nullptr;
-    QCheckBox* m_chkEntrancesNotes = nullptr;
+    QAction* m_chkGrid = nullptr;
+    QAction* m_chkWalkmesh = nullptr;
+    QAction* m_chkLightmap = nullptr;
+    QAction* m_chkActors = nullptr;
+    QAction* m_chkRegions = nullptr;
+    QAction* m_chkContainersDoors = nullptr;
+    QAction* m_chkEntrancesNotes = nullptr;
 
     QLineEdit* m_areaScriptEdit = nullptr;
     QLabel* m_startAreaLabel = nullptr;

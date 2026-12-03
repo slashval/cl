@@ -10,9 +10,11 @@
 #include <QCommandLineParser>
 #include <QDir>
 #include <QFileInfo>
+#include <QGuiApplication>
 #include <QIcon>
 #include <QPalette>
 #include <QPixmap>
+#include <QScreen>
 #include <QStyleFactory>
 #include <QTabWidget>
 
@@ -40,23 +42,27 @@ static void applyCleanDarkTheme(QApplication& app)
     app.setStyleSheet(QStringLiteral(
         "QMainWindow, QDialog { background-color: #242424; }"
         "QMenuBar { background-color: #1e1e1e; border-bottom: 1px solid #383838; padding: 2px; }"
-        "QMenuBar::item { padding: 4px 10px; border-radius: 3px; }"
+        "QMenuBar::item { padding: 4px 9px; border-radius: 3px; }"
         "QMenuBar::item:selected { background-color: #383838; }"
-        "QMenu { background-color: #262626; border: 1px solid #3c3c3c; }"
+        "QMenu { background-color: #262626; border: 1px solid #3c3c3c; padding: 4px; }"
+        "QMenu::item { padding: 5px 24px 5px 26px; border-radius: 3px; }"
         "QMenu::item:selected { background-color: #3a3a3a; }"
-        "QToolBar { background-color: #2a2a2a; border-bottom: 1px solid #383838; spacing: 6px; padding: 4px 8px; }"
-        "QToolButton { padding: 5px 10px; border: 1px solid #404040; border-radius: 4px; background-color: #323232; }"
+        "QMenu::indicator { width: 14px; height: 14px; margin-left: 6px; border: 1px solid #5c5c5c; border-radius: 3px; background-color: #1b1b1b; }"
+        "QMenu::indicator:checked { background-color: #4f8bd6; border-color: #8bc0ff; }"
+        "QToolBar { background-color: #2a2a2a; border-bottom: 1px solid #383838; spacing: 4px; padding: 3px 6px; }"
+        "QToolButton { padding: 4px 8px; border: 1px solid #404040; border-radius: 4px; background-color: #323232; }"
         "QToolButton:hover { background-color: #3e3e3e; border-color: #5a5a5a; }"
-        "QPushButton { padding: 5px 12px; border: 1px solid #424242; border-radius: 4px; background-color: #333333; }"
+        "QToolButton:checked { background-color: #32547d; border-color: #78b3f5; color: #ffffff; }"
+        "QPushButton { padding: 4px 10px; border: 1px solid #424242; border-radius: 4px; background-color: #333333; }"
         "QPushButton:hover { background-color: #3e3e3e; border-color: #5c5c5c; }"
         "QPushButton:pressed { background-color: #282828; }"
         "QLineEdit, QPlainTextEdit, QSpinBox, QComboBox { "
-        "  padding: 4px 6px; border: 1px solid #404040; border-radius: 4px; background-color: #1b1b1b; }"
+        "  padding: 3px 6px; border: 1px solid #404040; border-radius: 4px; background-color: #1b1b1b; }"
         "QLineEdit:focus, QPlainTextEdit:focus, QSpinBox:focus, QComboBox:focus { border-color: #6a6a6a; }"
-        "QGroupBox { border: 1px solid #3a3a3a; border-radius: 5px; margin-top: 10px; padding-top: 8px; font-weight: 600; }"
+        "QGroupBox { border: 1px solid #3a3a3a; border-radius: 5px; margin-top: 8px; padding-top: 6px; font-weight: 600; }"
         "QGroupBox::title { subcontrol-origin: margin; left: 10px; padding: 0 4px; color: #bdbdbd; }"
         "QTabWidget::pane { border: 1px solid #3a3a3a; border-radius: 4px; }"
-        "QTabBar::tab { background-color: #2a2a2a; border: 1px solid #3a3a3a; padding: 6px 14px; margin-right: 2px; border-top-left-radius: 4px; border-top-right-radius: 4px; }"
+        "QTabBar::tab { background-color: #2a2a2a; border: 1px solid #3a3a3a; padding: 5px 10px; margin-right: 2px; border-top-left-radius: 4px; border-top-right-radius: 4px; }"
         "QTabBar::tab:selected { background-color: #353535; border-bottom-color: #353535; color: #ffffff; }"
         "QTreeWidget, QListWidget, QTableWidget { border: 1px solid #3a3a3a; border-radius: 4px; background-color: #1b1b1b; }"
         "QHeaderView::section { background-color: #2c2c2c; padding: 4px 6px; border: none; border-right: 1px solid #3a3a3a; border-bottom: 1px solid #3a3a3a; }"
@@ -85,8 +91,9 @@ int main(int argc, char* argv[])
     QCommandLineOption optAst(QStringLiteral("asset"), QStringLiteral("Initial asset"), QStringLiteral("file"));
     QCommandLineOption optVerify(QStringLiteral("verify"), QStringLiteral("Run offscreen Qt6 verification pass"));
     QCommandLineOption optShot(QStringLiteral("screenshot"), QStringLiteral("Screenshot output path for --verify"), QStringLiteral("file"));
+    QCommandLineOption optSize(QStringLiteral("size"), QStringLiteral("Override initial window size WxH (e.g. 1152x700)"), QStringLiteral("WxH"));
 
-    parser.addOptions({optRoot, optProj, optWs, optArea, optDlg, optScr, optAst, optVerify, optShot});
+    parser.addOptions({optRoot, optProj, optWs, optArea, optDlg, optScr, optAst, optVerify, optShot, optSize});
     parser.process(app);
 
     QString rootDir = parser.value(optRoot);
@@ -110,6 +117,14 @@ int main(int argc, char* argv[])
     win.openInitialTargets(parser.value(optArea), parser.value(optDlg), parser.value(optScr), parser.value(optAst));
     if (parser.isSet(optWs)) {
         win.setActiveWorkspace(parser.value(optWs));
+    }
+    if (parser.isSet(optSize)) {
+        const QStringList parts = parser.value(optSize).toLower().split(QLatin1Char('x'));
+        if (parts.size() == 2) {
+            const int rw = qMax(720, parts[0].toInt());
+            const int rh = qMax(480, parts[1].toInt());
+            win.resize(rw, rh);
+        }
     }
     win.show();
 

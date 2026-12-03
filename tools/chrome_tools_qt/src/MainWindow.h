@@ -18,10 +18,12 @@ class DialogEditorWidget;
 class MapEditorWidget;
 class ProjectSettingsWidget;
 class QAction;
+class QCloseEvent;
 class QComboBox;
 class QDockWidget;
 class QTabWidget;
 class QToolBar;
+class QToolButton;
 class QTreeWidget;
 class QTreeWidgetItem;
 class ScriptEditorWidget;
@@ -65,10 +67,14 @@ public slots:
     void performRedo();
     void updateHistoryActions(const QJsonObject& hist);
 
+protected:
+    void closeEvent(QCloseEvent* event) override;
+
 private slots:
     void onProjectComboChanged(int idx);
     void onOpenProjectFile();
     void onExplorerItemActivated(QTreeWidgetItem* item, int column);
+    void onExplorerContextMenu(const QPoint& pos);
     void onWatchedFileChanged(const QString& path);
     void onRebuildDevAssets();
     void onOpenDoxygenDocs();
@@ -96,6 +102,8 @@ private:
     void refreshProjectSwitcher();
     void populateProjectExplorer();
     void updateWindowTitleBar(const QString& projTitle = QString(), const QString& projPath = QString());
+    bool flushAllDirtyEditors(bool syncAndKey = true);
+    bool hasAnyUnsavedChanges() const;
 
     CliBridge m_bridge;
     QDockWidget* m_explorerDock = nullptr;
@@ -103,7 +111,6 @@ private:
     QTabWidget* m_tabs = nullptr;
 
     QToolBar* m_primaryToolbar = nullptr;
-    QToolBar* m_wizardToolbar = nullptr;
     QComboBox* m_projectCombo = nullptr;
     QComboBox* m_playModeCombo = nullptr;
 
@@ -115,7 +122,7 @@ private:
     BlueprintEditorWidget* m_bpTab = nullptr;
     ViewModeEditorWidget* m_viewTab = nullptr;
 
-    QAction* m_runGemrbAction = nullptr;
+    QToolButton* m_playBtn = nullptr;
     QAction* m_undoAction = nullptr;
     QAction* m_redoAction = nullptr;
     QAction* m_autoSaveAction = nullptr;

@@ -6,6 +6,7 @@
 #include "ScriptEditorWidget.h"
 
 #include <QAbstractItemView>
+#include <QBrush>
 #include <QColor>
 #include <QComboBox>
 #include <QCompleter>
@@ -26,13 +27,17 @@
 #include <QPushButton>
 #include <QRegularExpression>
 #include <QScrollBar>
+#include <QSizePolicy>
 #include <QSpinBox>
 #include <QSplitter>
+#include <QStandardItem>
+#include <QStandardItemModel>
 #include <QStringListModel>
 #include <QTextBrowser>
 #include <QTextCharFormat>
 #include <QTextCursor>
 #include <QTimer>
+#include <QToolButton>
 #include <QTreeWidget>
 #include <QVBoxLayout>
 
@@ -50,7 +55,7 @@ void ScriptHighlighter::highlightBlock(const QString& text)
     kwFmt.setFontWeight(QFont::Bold);
 
     static const QRegularExpression kwRx(
-        QStringLiteral("\\b(IF|THEN|END|RESPONSE|def|import|from|return|if|elif|else|for|in|while|try|except|GemRB|ScenePlate|ProjectConfig|True|False|None)\\b"));
+        QStringLiteral("\\b(IF|THEN|END|RESPONSE|def|import|from|return|if|elif|else|for|in|while|try|except|GemRB|ScenePlate|ProjectConfig|UIControls|Btn|Lbl|build_buttons_from_array|build_labels_from_array|True|False|None)\\b"));
     auto it = kwRx.globalMatch(text);
     while (it.hasNext()) {
         auto m = it.next();
@@ -165,7 +170,7 @@ protected:
             if (auto* model = qobject_cast<QStringListModel*>(m_comp->model())) {
                 model->setStringList(custom);
             }
-            m_comp->setCompletionPrefix(QString());
+            m_comp->setCompletionPrefix(lineLeft.endsWith(QLatin1Char('"')) ? QString() : prefix);
         } else {
             m_owner->rebuildCompleterWords();
             m_comp->setCompletionPrefix(prefix);
@@ -237,28 +242,42 @@ ScriptEditorWidget::ScriptEditorWidget(CliBridge* bridge, QWidget* parent)
     rootLay->setSpacing(6);
 
     auto* bar = new QHBoxLayout();
+    bar->setSpacing(4);
     bar->addWidget(new QLabel(QStringLiteral("Script:"), this));
     m_scriptCombo = new QComboBox(this);
-    m_scriptCombo->setMinimumWidth(240);
+    m_scriptCombo->setMinimumWidth(145);
+    m_scriptCombo->setMaximumWidth(250);
+    m_scriptCombo->setMaxVisibleItems(24);
+    m_scriptCombo->setSizeAdjustPolicy(QComboBox::AdjustToMinimumContentsLengthWithIcon);
     bar->addWidget(m_scriptCombo);
 
-    auto* newBafBtn = new QPushButton(QStringLiteral("New BAF"), this);
-    auto* newGuiBtn = new QPushButton(QStringLiteral("New GUIScript"), this);
-    auto* evBtn = new QPushButton(QStringLiteral("Visual Event Builder..."), this);
-    auto* wizBtn = new QPushButton(QStringLiteral("Wizard..."), this);
-    auto* openSymBtn = new QPushButton(QStringLiteral("Open Symbol"), this);
-    auto* valBtn = new QPushButton(QStringLiteral("Validate"), this);
+    auto* newMenuBtn = new QToolButton(this);
+    newMenuBtn->setText(QStringLiteral("New"));
+    newMenuBtn->setPopupMode(QToolButton::InstantPopup);
+    auto* newMenu = new QMenu(newMenuBtn);
+    auto* actNewBaf = newMenu->addAction(QStringLiteral("New BAF GameScript..."));
+    auto* actNewGui = newMenu->addAction(QStringLiteral("New Python GUIScript..."));
+    auto* actWiz = newMenu->addAction(QStringLiteral("Script Wizard..."));
+    newMenuBtn->setMenu(newMenu);
+
+    auto* evBtn = new QPushButton(QStringLiteral("Event Builder..."), this);
+    auto* scriptToolsBtn = new QToolButton(this);
+    scriptToolsBtn->setText(QStringLiteral("Tools"));
+    scriptToolsBtn->setPopupMode(QToolButton::InstantPopup);
+    auto* scriptToolsMenu = new QMenu(scriptToolsBtn);
+    auto* actOpenSym = scriptToolsMenu->addAction(QStringLiteral("Open Symbol at Cursor"));
+    auto* actVal = scriptToolsMenu->addAction(QStringLiteral("Validate Syntax"));
+    scriptToolsBtn->setMenu(scriptToolsMenu);
+
     auto* saveBtn = new QPushButton(QStringLiteral("Save && Compile"), this);
 
     m_validationLabel = new QLabel(QStringLiteral("Ready"), this);
-    m_validationLabel->setStyleSheet(QStringLiteral("color: #a0a0a0; padding: 0 8px;"));
+    m_validationLabel->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred);
+    m_validationLabel->setStyleSheet(QStringLiteral("color: #a0a0a0; padding: 0 6px;"));
 
-    bar->addWidget(newBafBtn);
-    bar->addWidget(newGuiBtn);
+    bar->addWidget(newMenuBtn);
     bar->addWidget(evBtn);
-    bar->addWidget(wizBtn);
-    bar->addWidget(openSymBtn);
-    bar->addWidget(valBtn);
+    bar->addWidget(scriptToolsBtn);
     bar->addWidget(m_validationLabel, 1);
     bar->addWidget(saveBtn);
     rootLay->addLayout(bar);
@@ -266,10 +285,12 @@ ScriptEditorWidget::ScriptEditorWidget(CliBridge* bridge, QWidget* parent)
     auto* splitter = new QSplitter(Qt::Horizontal, this);
 
     auto* codeBox = new QGroupBox(QStringLiteral("Script Source (Ctrl+Space for Autocomplete)"), splitter);
+    codeBox->setMinimumWidth(200);
     auto* codeLay = new QVBoxLayout(codeBox);
 
-    m_calltipLabel = new QLabel(QStringLiteral("Tip: Type 2+ characters, '.', or '\"' for autocomplete. Move cursor over any function to see signature."), codeBox);
+    m_calltipLabel = new QLabel(codeBox);
     m_calltipLabel->setWordWrap(true);
+    m_calltipLabel->setVisible(false);
     m_calltipLabel->setStyleSheet(QStringLiteral("background:#1e2430; color:#b8d4f4; padding:4px 8px; border:1px solid #354155; border-radius:3px; font-family:monospace; font-size:11px;"));
     codeLay->addWidget(m_calltipLabel);
 
@@ -287,6 +308,7 @@ ScriptEditorWidget::ScriptEditorWidget(CliBridge* bridge, QWidget* parent)
     codeLay->addWidget(m_editor, 1);
 
     auto* refBox = new QGroupBox(QStringLiteral("IDS / Effect / GemRB API && Symbols Reference"), splitter);
+    refBox->setMinimumWidth(180);
     auto* refLay = new QVBoxLayout(refBox);
 
     auto* filterRow = new QHBoxLayout();
@@ -323,7 +345,7 @@ ScriptEditorWidget::ScriptEditorWidget(CliBridge* bridge, QWidget* parent)
     docLay->addLayout(docHdr);
 
     m_docView = new QTextBrowser(docWidget);
-    m_docView->setMinimumHeight(175);
+    m_docView->setMinimumHeight(90);
     m_docView->setHtml(QStringLiteral(
         "<p style='color:#a0a0a0'>Select any BAF Action, Trigger, Object Specifier, Effect Opcode, "
         "or GemRB Python API call above to view its full prototype, parameters, flags, and documentation. "
@@ -343,12 +365,12 @@ ScriptEditorWidget::ScriptEditorWidget(CliBridge* bridge, QWidget* parent)
     rootLay->addWidget(splitter, 1);
 
     connect(m_scriptCombo, QOverload<int>::of(&QComboBox::currentIndexChanged), this, &ScriptEditorWidget::onScriptSelected);
-    connect(newBafBtn, &QPushButton::clicked, this, [this]() { onNewScript(QStringLiteral("baf")); });
-    connect(newGuiBtn, &QPushButton::clicked, this, [this]() { onNewScript(QStringLiteral("gui")); });
+    connect(actNewBaf, &QAction::triggered, this, [this]() { onNewScript(QStringLiteral("baf")); });
+    connect(actNewGui, &QAction::triggered, this, [this]() { onNewScript(QStringLiteral("gui")); });
     connect(evBtn, &QPushButton::clicked, this, [this]() { openVisualEventBuilder(); });
-    connect(wizBtn, &QPushButton::clicked, this, &ScriptEditorWidget::scriptWizardRequested);
-    connect(openSymBtn, &QPushButton::clicked, this, &ScriptEditorWidget::onOpenSymbolAtCursor);
-    connect(valBtn, &QPushButton::clicked, this, &ScriptEditorWidget::validateSyntax);
+    connect(actWiz, &QAction::triggered, this, &ScriptEditorWidget::scriptWizardRequested);
+    connect(actOpenSym, &QAction::triggered, this, &ScriptEditorWidget::onOpenSymbolAtCursor);
+    connect(actVal, &QAction::triggered, this, &ScriptEditorWidget::validateSyntax);
     connect(saveBtn, &QPushButton::clicked, this, &ScriptEditorWidget::saveAndCompile);
 
     connect(m_editor, &QPlainTextEdit::cursorPositionChanged, this, &ScriptEditorWidget::onCursorMoved);
@@ -380,6 +402,12 @@ void ScriptEditorWidget::flushPendingEdits()
     }
 }
 
+bool ScriptEditorWidget::saveIfDirty()
+{
+    flushPendingEdits();
+    return !m_dirty;
+}
+
 void ScriptEditorWidget::refreshList()
 {
     QString err;
@@ -391,16 +419,37 @@ void ScriptEditorWidget::refreshList()
 
     const QString prevPath = m_currentPath;
     m_scriptCombo->blockSignals(true);
-    m_scriptCombo->clear();
+    auto* model = new QStandardItemModel(m_scriptCombo);
     int restoreIdx = -1;
+    int firstValidIdx = -1;
+    QString lastGroup;
     const QJsonArray scripts = res[QStringLiteral("scripts")].toArray();
     for (int i = 0; i < scripts.size(); ++i) {
         const QJsonObject sc = scripts[i].toObject();
-        m_scriptCombo->addItem(sc[QStringLiteral("label")].toString(), sc);
+        const QString grp = sc[QStringLiteral("group")].toString(QStringLiteral("Scripts"));
+        if (grp != lastGroup) {
+            lastGroup = grp;
+            auto* hdr = new QStandardItem(QStringLiteral("── %1 ──").arg(grp));
+            hdr->setFlags(Qt::NoItemFlags);
+            QFont bf = hdr->font();
+            bf.setBold(true);
+            hdr->setFont(bf);
+            hdr->setForeground(QBrush(QColor(143, 182, 232)));
+            hdr->setBackground(QBrush(QColor(34, 41, 52)));
+            model->appendRow(hdr);
+        }
+        auto* item = new QStandardItem(QStringLiteral("  %1").arg(sc[QStringLiteral("label")].toString()));
+        item->setData(sc, Qt::UserRole);
+        model->appendRow(item);
+        const int rowIdx = model->rowCount() - 1;
+        if (firstValidIdx < 0) {
+            firstValidIdx = rowIdx;
+        }
         if (!prevPath.isEmpty() && sc[QStringLiteral("path")].toString() == prevPath) {
-            restoreIdx = i;
+            restoreIdx = rowIdx;
         }
     }
+    m_scriptCombo->setModel(model);
     m_scriptCombo->blockSignals(false);
 
     m_projectSymbols = res[QStringLiteral("project_symbols")].toObject();
@@ -426,16 +475,18 @@ void ScriptEditorWidget::refreshList()
     rebuildCompleterWords();
 
     if (m_scriptCombo->count() > 0) {
-        const int targetIdx = restoreIdx >= 0 ? restoreIdx : 0;
-        m_scriptCombo->setCurrentIndex(targetIdx);
-        onScriptSelected(targetIdx);
+        const int targetIdx = restoreIdx >= 0 ? restoreIdx : firstValidIdx;
+        if (targetIdx >= 0) {
+            m_scriptCombo->setCurrentIndex(targetIdx);
+            onScriptSelected(targetIdx);
+        }
     }
 }
 
 void ScriptEditorWidget::rebuildCompleterWords()
 {
     QStringList words;
-    words.reserve(m_catalogEntries.size() + 120);
+    words.reserve(m_catalogEntries.size() + 160);
     for (const QJsonObject& e : m_catalogEntries) {
         const QString nm = e[QStringLiteral("name")].toString();
         if (!nm.isEmpty()) words << nm;
@@ -443,7 +494,19 @@ void ScriptEditorWidget::rebuildCompleterWords()
     words << QStringLiteral("ScenePlate.SetPlate") << QStringLiteral("ScenePlate.ClearPlate")
           << QStringLiteral("ScenePlate.IsCinematicEnabled") << QStringLiteral("ProjectConfig.load_project_config")
           << QStringLiteral("ProjectConfig.get_ui_layout") << QStringLiteral("ProjectConfig.OpenOptionsWindow")
-          << QStringLiteral("ProjectConfig.OpenGuideWindow");
+          << QStringLiteral("ProjectConfig.OpenGuideWindow")
+          << QStringLiteral("Btn.SetVisible") << QStringLiteral("Btn.SetText") << QStringLiteral("Btn.SetDisabled")
+          << QStringLiteral("Btn.OnPress") << QStringLiteral("Btn.Focus")
+          << QStringLiteral("Btn.SetVisible.Guide") << QStringLiteral("Btn.SetVisible.Options")
+          << QStringLiteral("Btn.SetVisible.Pause") << QStringLiteral("Btn.SetVisible.Map")
+          << QStringLiteral("Btn.SetVisible.Center") << QStringLiteral("Btn.SetVisible.Inventory")
+          << QStringLiteral("Btn.SetVisible.NewGame") << QStringLiteral("Btn.SetVisible.Quit")
+          << QStringLiteral("Btn.SetVisible.Continue") << QStringLiteral("Btn.SetVisible.EndConversation")
+          << QStringLiteral("Lbl.SetVisible") << QStringLiteral("Lbl.SetText")
+          << QStringLiteral("Lbl.SetText.WorldHudStrip") << QStringLiteral("Lbl.SetText.SceneSpeaker")
+          << QStringLiteral("Lbl.SetText.SceneGauges")
+          << QStringLiteral("UIControls.Btn") << QStringLiteral("UIControls.Lbl")
+          << QStringLiteral("UIControls.build_buttons_from_array") << QStringLiteral("UIControls.build_labels_from_array");
 
     auto addSyms = [&](const QString& key, const QString& tag) {
         for (const QJsonValue& v : m_projectSymbols.value(key).toArray()) {
@@ -496,6 +559,48 @@ QStringList ScriptEditorWidget::contextCompletionsForPrefix(const QString& lineL
     } else if (prefix.startsWith(QStringLiteral("ScenePlate."), Qt::CaseInsensitive)) {
         out << QStringLiteral("ScenePlate.SetPlate") << QStringLiteral("ScenePlate.ClearPlate")
             << QStringLiteral("ScenePlate.ResolveScenePlate") << QStringLiteral("ScenePlate.IsCinematicEnabled");
+    } else if (prefix.startsWith(QStringLiteral("Btn."), Qt::CaseInsensitive)) {
+        static const QStringList btnMethods = {
+            QStringLiteral("SetVisible"), QStringLiteral("SetText"), QStringLiteral("SetDisabled"),
+            QStringLiteral("OnPress"), QStringLiteral("Focus")
+        };
+        static const QStringList btnKeys = {
+            QStringLiteral("Guide"), QStringLiteral("Options"), QStringLiteral("Pause"),
+            QStringLiteral("Map"), QStringLiteral("Center"), QStringLiteral("Inventory"),
+            QStringLiteral("NewGame"), QStringLiteral("Quit"), QStringLiteral("Continue"),
+            QStringLiteral("EndConversation")
+        };
+        const QStringList parts = prefix.split(QLatin1Char('.'));
+        if (parts.size() >= 3) {
+            const QString method = parts[1];
+            for (const QString& key : btnKeys) {
+                out << QStringLiteral("Btn.%1.%2").arg(method, key);
+            }
+        } else {
+            for (const QString& m : btnMethods) {
+                out << QStringLiteral("Btn.%1").arg(m);
+                out << QStringLiteral("Btn.%1.Guide").arg(m);
+            }
+        }
+    } else if (prefix.startsWith(QStringLiteral("Lbl."), Qt::CaseInsensitive)) {
+        static const QStringList lblKeys = {
+            QStringLiteral("WorldHudStrip"), QStringLiteral("SceneSpeaker"), QStringLiteral("SceneGauges"),
+            QStringLiteral("TitleBadge"), QStringLiteral("TitleHeadline"), QStringLiteral("TitleSubtitle")
+        };
+        if (prefix.count(QLatin1Char('.')) >= 2) {
+            const QString method = prefix.section(QLatin1Char('.'), 1, 1);
+            for (const QString& key : lblKeys) {
+                out << QStringLiteral("Lbl.%1.%2").arg(method, key);
+            }
+        } else {
+            out << QStringLiteral("Lbl.SetText") << QStringLiteral("Lbl.SetVisible")
+                << QStringLiteral("Lbl.SetText.WorldHudStrip") << QStringLiteral("Lbl.SetText.SceneSpeaker");
+        }
+    } else if (prefix.startsWith(QStringLiteral("UIControls."), Qt::CaseInsensitive)) {
+        out << QStringLiteral("UIControls.Btn") << QStringLiteral("UIControls.Lbl")
+            << QStringLiteral("UIControls.build_buttons_from_array")
+            << QStringLiteral("UIControls.build_labels_from_array")
+            << QStringLiteral("UIControls.apply_button_style");
     }
     return out;
 }
@@ -515,7 +620,10 @@ void ScriptEditorWidget::onCursorMoved()
         ++end;
     }
     const QString sym = line.mid(start, end - start).trimmed();
-    if (sym.isEmpty()) return;
+    if (sym.isEmpty()) {
+        m_calltipLabel->setVisible(false);
+        return;
+    }
     const QString low = sym.toLower();
     if (m_symbolIndex.contains(low)) {
         const QJsonObject& e = m_catalogEntries[m_symbolIndex[low]];
@@ -523,10 +631,17 @@ void ScriptEditorWidget::onCursorMoved()
         const QString cat = e[QStringLiteral("category")].toString();
         const QString desc = e[QStringLiteral("description")].toString();
         m_calltipLabel->setText(QStringLiteral("[%1] %2 — %3").arg(cat, sig, desc));
+        m_calltipLabel->setVisible(true);
         return;
     }
     if (low.startsWith(QStringLiteral("sceneplate."))) {
         m_calltipLabel->setText(QStringLiteral("[ScenePlate] SetPlate(resref) / ClearPlate() / IsCinematicEnabled() / ResolveScenePlate(info)"));
+        m_calltipLabel->setVisible(true);
+        return;
+    }
+    if (low.startsWith(QStringLiteral("btn.")) || low.startsWith(QStringLiteral("lbl."))) {
+        m_calltipLabel->setText(QStringLiteral("[UIControls] Btn.<Method>.<ControlKey>(...) — e.g. Btn.SetVisible.Guide(False), Btn.SetText.Pause(\"PAUSE\")"));
+        m_calltipLabel->setVisible(true);
         return;
     }
     const QString up = sym.toUpper();
@@ -536,12 +651,27 @@ void ScriptEditorWidget::onCursorMoved()
         }
         return false;
     };
-    if (hasIn(QStringLiteral("areas"))) m_calltipLabel->setText(QStringLiteral("[Project Area] %1.ARE (Click 'Open Symbol' to jump to Area Map)").arg(up));
-    else if (hasIn(QStringLiteral("dialogs"))) m_calltipLabel->setText(QStringLiteral("[Project Dialog] %1.DLG (Click 'Open Symbol' to jump to Dialog Tree)").arg(up));
-    else if (hasIn(QStringLiteral("creatures"))) m_calltipLabel->setText(QStringLiteral("[Project Creature] %1 (Click 'Open Symbol' to jump to Blueprint)").arg(sym));
-    else if (hasIn(QStringLiteral("items"))) m_calltipLabel->setText(QStringLiteral("[Project Item] %1.ITM (Click 'Open Symbol' to jump to Blueprint)").arg(up));
-    else if (hasIn(QStringLiteral("spells"))) m_calltipLabel->setText(QStringLiteral("[Project Spell] %1.SPL (Click 'Open Symbol' to jump to Blueprint)").arg(up));
-    else if (hasIn(QStringLiteral("variables"))) m_calltipLabel->setText(QStringLiteral("[Global Variable] %1").arg(up));
+    if (hasIn(QStringLiteral("areas"))) {
+        m_calltipLabel->setText(QStringLiteral("[Project Area] %1.ARE").arg(up));
+        m_calltipLabel->setVisible(true);
+    } else if (hasIn(QStringLiteral("dialogs"))) {
+        m_calltipLabel->setText(QStringLiteral("[Project Dialog] %1.DLG").arg(up));
+        m_calltipLabel->setVisible(true);
+    } else if (hasIn(QStringLiteral("creatures"))) {
+        m_calltipLabel->setText(QStringLiteral("[Project Creature] %1").arg(sym));
+        m_calltipLabel->setVisible(true);
+    } else if (hasIn(QStringLiteral("items"))) {
+        m_calltipLabel->setText(QStringLiteral("[Project Item] %1.ITM").arg(up));
+        m_calltipLabel->setVisible(true);
+    } else if (hasIn(QStringLiteral("spells"))) {
+        m_calltipLabel->setText(QStringLiteral("[Project Spell] %1.SPL").arg(up));
+        m_calltipLabel->setVisible(true);
+    } else if (hasIn(QStringLiteral("variables"))) {
+        m_calltipLabel->setText(QStringLiteral("[Global Variable] %1").arg(up));
+        m_calltipLabel->setVisible(true);
+    } else {
+        m_calltipLabel->setVisible(false);
+    }
 }
 
 void ScriptEditorWidget::onOpenSymbolAtCursor()
@@ -577,7 +707,9 @@ void ScriptEditorWidget::openVisualEventBuilder(const QString& targetScript)
         const QString stem = targetScript.trimmed().toLower();
         bool found = false;
         for (int i = 0; i < m_scriptCombo->count(); ++i) {
-            const QString lbl = m_scriptCombo->itemText(i).toLower();
+            const QJsonObject sc = m_scriptCombo->itemData(i, Qt::UserRole).toJsonObject();
+            if (sc.isEmpty()) continue;
+            const QString lbl = sc[QStringLiteral("label")].toString().toLower();
             if (lbl == stem || lbl == stem + QStringLiteral(".baf") || lbl == stem + QStringLiteral(".bcs")) {
                 m_scriptCombo->setCurrentIndex(i);
                 found = true;
@@ -786,7 +918,9 @@ void ScriptEditorWidget::loadByName(const QString& name)
 {
     const QString key = name.trimmed().toLower();
     for (int i = 0; i < m_scriptCombo->count(); ++i) {
-        const QString lbl = m_scriptCombo->itemText(i).toLower();
+        const QJsonObject sc = m_scriptCombo->itemData(i, Qt::UserRole).toJsonObject();
+        if (sc.isEmpty()) continue;
+        const QString lbl = sc[QStringLiteral("label")].toString().toLower();
         if (lbl == key || lbl == (key + QStringLiteral(".baf")) ||
             lbl == (key + QStringLiteral(".bcs")) || lbl == (key + QStringLiteral(".py"))) {
             m_scriptCombo->setCurrentIndex(i);
@@ -799,13 +933,18 @@ void ScriptEditorWidget::loadByName(const QString& name)
 void ScriptEditorWidget::onScriptSelected(int idx)
 {
     if (idx < 0) return;
+    const QJsonObject sc = m_scriptCombo->itemData(idx, Qt::UserRole).toJsonObject();
+    if (sc.isEmpty()) return;
+    const QString targetPath = sc[QStringLiteral("path")].toString();
+    if (m_dirty && !m_loading && !m_currentPath.isEmpty() && targetPath != m_currentPath) {
+        saveAndCompile();
+    }
     m_loading = true;
-    const QJsonObject sc = m_scriptCombo->itemData(idx).toJsonObject();
     QString err;
     QJsonObject res = m_bridge->call(
         QStringLiteral("script_load"),
         {{QStringLiteral("kind"), sc[QStringLiteral("kind")].toString()},
-         {QStringLiteral("path"), sc[QStringLiteral("path")].toString()}},
+         {QStringLiteral("path"), targetPath}},
         &err);
     if (!err.isEmpty()) {
         m_loading = false;
@@ -817,8 +956,8 @@ void ScriptEditorWidget::onScriptSelected(int idx)
     m_editor->setPlainText(res[QStringLiteral("text")].toString());
     m_dirty = false;
     m_loading = false;
-    m_validationLabel->setText(QStringLiteral("Loaded %1 (%2)").arg(m_scriptCombo->itemText(idx), m_currentKind.toUpper()));
-    m_validationLabel->setStyleSheet(QStringLiteral("color: #a0a0a0; padding: 0 8px;"));
+    m_validationLabel->setText(QStringLiteral("Loaded %1 (%2)").arg(sc[QStringLiteral("label")].toString(), m_currentKind.toUpper()));
+    m_validationLabel->setStyleSheet(QStringLiteral("color: #a0a0a0; padding: 0 6px;"));
 }
 
 void ScriptEditorWidget::validateSyntax()
@@ -845,8 +984,11 @@ void ScriptEditorWidget::validateSyntax()
 
 void ScriptEditorWidget::saveAndCompile()
 {
-    m_dirty = false;
-    if (m_currentPath.isEmpty()) return;
+    m_autoSaveTimer->stop();
+    if (m_currentPath.isEmpty()) {
+        m_dirty = false;
+        return;
+    }
     QString err;
     QJsonObject res = m_bridge->call(
         QStringLiteral("script_save"),
@@ -856,13 +998,14 @@ void ScriptEditorWidget::saveAndCompile()
         &err);
     if (!err.isEmpty()) {
         m_validationLabel->setText(QStringLiteral("Compile Failed"));
-        m_validationLabel->setStyleSheet(QStringLiteral("color: #f07b7b; font-weight: 600; padding: 0 8px;"));
+        m_validationLabel->setStyleSheet(QStringLiteral("color: #f07b7b; font-weight: 600; padding: 0 6px;"));
         emit statusMessage(err, true);
         return;
     }
+    m_dirty = false;
     const QString msg = res[QStringLiteral("msg")].toString();
     m_validationLabel->setText(msg);
-    m_validationLabel->setStyleSheet(QStringLiteral("color: #8fd18b; font-weight: 600; padding: 0 8px;"));
+    m_validationLabel->setStyleSheet(QStringLiteral("color: #8fd18b; font-weight: 600; padding: 0 6px;"));
     emit statusMessage(msg);
 }
 

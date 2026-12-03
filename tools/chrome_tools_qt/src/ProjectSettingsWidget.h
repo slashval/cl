@@ -29,6 +29,9 @@ public:
     /** @brief Saves edits back to the active .clproj and project_config.json. */
     bool saveProject();
 
+    bool hasUnsavedChanges() const { return m_dirty; }
+    bool saveIfDirty();
+
 signals:
     void statusMessage(const QString& msg, bool isError = false);
     void projectChanged(const QString& title, const QString& path);
@@ -45,6 +48,8 @@ private:
     CliBridge* m_bridge;
     QJsonObject m_proj;
     QString m_projPath;
+    bool m_dirty = false;
+    bool m_loading = false;
 
     QLineEdit* m_idEdit = nullptr;
     QLineEdit* m_titleEdit = nullptr;

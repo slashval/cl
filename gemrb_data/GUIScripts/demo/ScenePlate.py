@@ -5,6 +5,7 @@ import os
 import GemRB
 import CommonWindow
 import ProjectConfig
+from UIControls import Btn, Lbl
 from GUIDefines import *
 
 IE_GUI_WINDOW = 255
@@ -237,6 +238,7 @@ def _render_window(mode="choices", is_end=False):
 		sbtn.SetFlags(IE_GUI_BUTTON_NO_IMAGE | IE_GUI_BUTTON_PICTURE | IE_GUI_BUTTON_SCALE_PICTURE | IE_GUI_VIEW_IGNORE_EVENTS, OP_SET)
 		sbtn.SetState(IE_GUI_BUTTON_LOCKED)
 		sbtn.SetPicture(ResolveScenePlate(info, cfg))
+		Btn.register("ScenePlate", sbtn)
 		y_cur = pad + plate_h + 8
 	else:
 		y_cur = pad
@@ -255,6 +257,7 @@ def _render_window(mode="choices", is_end=False):
 		else:
 			resref = (info.get("PortraitResRef") or "").strip() or (cfg.get("world_view", {}).get("primary_portrait") or "portr1L")
 			pbtn.SetPicture(resref)
+		Btn.register("ScenePortrait", pbtn)
 		text_x = pad + pw + 10
 		text_w = w - text_x - pad
 
@@ -265,6 +268,7 @@ def _render_window(mode="choices", is_end=False):
 		slbl = ScenePlateWindow.CreateLabel(3, text_x, y_cur, text_w, 20, "NORMAL", title_txt, IE_FONT_ALIGN_LEFT | IE_FONT_SINGLE_LINE)
 		slbl.SetFlags(IE_GUI_LABEL_USE_COLOR | IE_GUI_VIEW_IGNORE_EVENTS, OP_OR)
 		slbl.SetColor({"r": int(win_cfg["speaker_r"]), "g": int(win_cfg["speaker_g"]), "b": int(win_cfg["speaker_b"]), "a": 255})
+		Lbl.register("SceneSpeaker", slbl)
 		y_cur += 20
 
 	if flags.get("show_hud_gauges", True):
@@ -273,6 +277,7 @@ def _render_window(mode="choices", is_end=False):
 			glbl = ScenePlateWindow.CreateLabel(4, text_x, y_cur, text_w, 16, "FLOATTXT", g_txt, IE_FONT_ALIGN_LEFT | IE_FONT_SINGLE_LINE)
 			glbl.SetFlags(IE_GUI_LABEL_USE_COLOR | IE_GUI_VIEW_IGNORE_EVENTS, OP_OR)
 			glbl.SetColor({"r": 155, "g": 215, "b": 245, "a": 255})
+			Lbl.register("SceneGauges", glbl)
 			y_cur += 18
 
 	choices_y = h - footer_h - buttons_h
@@ -297,6 +302,7 @@ def _render_window(mode="choices", is_end=False):
 				btn.SetHotKey(chr(ord("1") + i), 0, False)
 			if i == 0:
 				btn.Focus()
+			Btn.register(f"Choice{i}", btn)
 	else:
 		btn = ScenePlateWindow.CreateButton(20, pad, choices_y, w - pad * 2, ch_h + 2)
 		lbl = (end_cfg.get("label") or "End Conversation") if (is_end or not opts) else (ct_cfg.get("label") or "Continue")
@@ -308,6 +314,7 @@ def _render_window(mode="choices", is_end=False):
 		btn.OnPress(cb)
 		btn.MakeDefault(True)
 		btn.Focus()
+		Btn.register("Continue", btn)
 
 	if show_end:
 		ew = min(w - pad * 2, max(100, int(end_cfg.get("w", 200))))
@@ -321,6 +328,7 @@ def _render_window(mode="choices", is_end=False):
 		_ActiveCallbacks.append(EndConversation)
 		cbtn.OnPress(EndConversation)
 		cbtn.MakeEscape()
+		Btn.register("EndConversation", cbtn)
 
 	if flags.get("dim_background", True):
 		ScenePlateWindow.ShowModal(MODAL_SHADOW_GRAY)

@@ -1,0 +1,222 @@
+// SPDX-FileCopyrightText: 2003 Contributors to the GemRB project <https://gemrb.org>
+//
+// SPDX-License-Identifier: GPL-2.0-or-later
+
+/**
+ * @file Button.h
+ * Declares Button widget, for displaying buttons in the GUI
+ * @author GemRB Development Team
+ */
+
+
+#ifndef BUTTON_H
+#define BUTTON_H
+
+#include "exports.h"
+
+#include "EnumIndex.h"
+#include "Sprite2D.h"
+
+#include "GUI/Control.h"
+#include "GUI/GUIAnimation.h"
+#include "GUI/TextSystem/Font.h"
+
+#include <vector>
+
+namespace GemRB {
+
+#define IE_GUI_BUTTON_NO_IMAGE    0x00000001 // don't draw image (BAM)
+#define IE_GUI_BUTTON_PICTURE     0x00000002 // draw picture (BMP, MOS, ...)
+#define IE_GUI_BUTTON_SOUND       0x00000004
+#define IE_GUI_BUTTON_CAPS        0x00000008 // convert text to uppercase
+#define IE_GUI_BUTTON_CHECKBOX    0x00000010 // or radio button
+#define IE_GUI_BUTTON_RADIOBUTTON 0x00000020 // sticks in a state
+#define IE_GUI_BUTTON_SHADE_BASE  0x00000040 // blit as half-trans
+
+//these bits are hardcoded in the .chu structure
+#define IE_GUI_BUTTON_ALIGN_LEFT      0x00000100
+#define IE_GUI_BUTTON_ALIGN_RIGHT     0x00000200
+#define IE_GUI_BUTTON_ALIGN_TOP       0x00000400
+#define IE_GUI_BUTTON_ALIGN_BOTTOM    0x00000800
+#define IE_GUI_BUTTON_ALIGNMENT_FLAGS (IE_GUI_BUTTON_ALIGN_LEFT | IE_GUI_BUTTON_ALIGN_RIGHT | IE_GUI_BUTTON_ALIGN_TOP | IE_GUI_BUTTON_ALIGN_BOTTOM)
+#define IE_GUI_BUTTON_ANCHOR          0x00001000
+#define IE_GUI_BUTTON_LOWERCASE       0x00002000
+//#define IE_GUI_BUTTON_MULTILINE    0x00004000 // don't set the single line flag; labeled "no word wrap"
+//end of hardcoded part
+
+#define IE_GUI_BUTTON_SCALE_PICTURE   0x00010000 // scale Picture to fill button frame
+#define IE_GUI_BUTTON_CENTER_PICTURES 0x00100000 // center button's PictureList
+#define IE_GUI_BUTTON_BG1_PAPERDOLL   0x00200000 // BG1-style paperdoll PictureList
+#define IE_GUI_BUTTON_HORIZONTAL      0x00400000 // horizontal clipping of overlay
+#define IE_GUI_BUTTON_NO_TOOLTIP      0x00800000
+
+//composite button flags
+#define IE_GUI_BUTTON_NORMAL 0x00000004 // default button, doesn't stick
+
+/** Border/frame settings for a button */
+struct ButtonBorder {
+	Region rect;
+	Color color;
+	bool filled;
+	bool enabled;
+};
+
+constexpr int MAX_NUM_BORDERS = 3;
+
+enum class ButtonImage : unsigned int {
+	Unpressed,
+	Pressed,
+	Selected,
+	Disabled,
+	None,
+	count
+};
+
+/**
+ * @class Button
+ * Button widget, used mainly for buttons, but also for PixMaps (static images)
+ * or for Toggle Buttons.
+ */
+
+class GEM_EXPORT Button : public Control {
+public:
+	struct Action {
+		static const Control::Action EndReached = ACTION_CUSTOM(0); // animation has finsihed
+	};
+
+	// NOTE: keep these synchronized with GUIDefines.py!!!
+	enum class State : uint8_t {
+		UNPRESSED,
+		PRESSED,
+		SELECTED,
+		DISABLED,
+		// Like DISABLED, but processes MouseOver events and draws UNPRESSED bitmap
+		LOCKED,
+		// Draws the disabled bitmap, but otherwise works like unpressed
+		FAKEDISABLED,
+		FAKEPRESSED,
+		LOCKED_PRESSED // all the same as LOCKED
+	};
+
+	explicit Button(const Region& frame);
+	Button(const Button&) = delete;
+	~Button() override;
+	Button& operator=(const Button&) = delete;
+
+	bool IsAnimated() const override;
+	bool IsOpaque() const override;
+	/** Sets the 'type' Image of the Button to 'img'.
+	see 'BUTTON_IMAGE_TYPE' */
+	void SetImage(ButtonImage, Holder<Sprite2D> img);
+	/** Sets the Button State */
+	void SetState(State state);
+	/** Sets the Text of the current control */
+	void SetText(String string) override;
+	/** Sets the Picture */
+	void SetPicture(Holder<Sprite2D> Picture);
+	void SetAnimation(Holder<SpriteAnimation> anim);
+	/** Clears the list of Pictures */
+	void ClearPictureList();
+	/** Add picture to the end of the list of Pictures */
+	void StackPicture(const Holder<Sprite2D>& newPicture);
+	/** Sets border/frame parameters */
+	void SetBorder(int index, const Region&, const Color& color, bool enabled = false, bool filled = false);
+	/** Sets horizontal overlay, used in portrait hp overlay */
+	void SetHorizontalOverlay(double clip, const Color& src, const Color& dest);
+	/** Sets font used for drawing button label */
+	void SetFont(Holder<Font> newfont);
+	/** Enables or disables specified border/frame */
+	void EnableBorder(int index, bool enabled);
+	/** Enables or disables border pulsation */
+	void EnablePulsating(bool pulse) { pulseBorder = pulse; }
+
+	String QueryText() const override { return Text; }
+	String TooltipText() const override;
+
+	void CompleteDragOperation(const DragOp&) override;
+	Holder<Sprite2D> DragCursor() const override;
+
+	/** Refreshes the button from a radio group */
+	void UpdateState(value_t Sum) override;
+	/** Set palette used for drawing button label in normal state.  */
+	void SetTextColor(const Color& color, bool bg);
+	/** Sets percent (0-1.0) of width for clipping picture */
+	void SetPictureClipping(double clip) { Clipping = clip; }
+	/** Set explicit anchor point for text */
+	void SetAnchor(int x, int y);
+	/** Set offset pictures and label move when button is pressed */
+	void SetPushOffset(int x, int y);
+
+	bool SetHotKey(KeyboardKey key, short mod = 0, bool global = false);
+	//KeyboardKey GetHotKey() { return hotKey.key; }
+
+private: // Private attributes
+	String Text;
+	bool hasText = false;
+	Holder<Font> font = nullptr;
+	bool pulseBorder = false;
+	Color textColor = ColorWhite;
+	Color textBGColor = ColorBlack;
+
+	EnumArray<ButtonImage, Holder<Sprite2D>> buttonImages {};
+	/** Pictures to Apply when the hasPicture flag is set */
+	Holder<Sprite2D> Picture = nullptr;
+	Holder<SpriteAnimation> animation = nullptr;
+	/** If non-empty, list of Pictures to draw when hasPicture is set */
+	std::vector<Holder<Sprite2D>> PictureList;
+	/** The current state of the Button */
+	State ButtonState = State::UNPRESSED;
+	double Clipping = 1.0;
+	/** HP Bar over portraits */
+	ColorAnimation overlayAnim;
+	/** Explicit text anchor point if IE_GUI_BUTTON_ANCHOR is set */
+	Point Anchor;
+	/** Offset pictures and label move when the button is pressed. */
+	Point PushOffset = Point(2, 2);
+	/** frame settings */
+	ButtonBorder borders[MAX_NUM_BORDERS] {};
+
+	EventMgr::EventCallback HotKeyCallback;
+
+	struct HotKey {
+		KeyboardKey key = '\0';
+		short mod = 0;
+		bool global = false;
+
+		explicit operator bool() const
+		{
+			return key != '\0';
+		}
+	} hotKey;
+
+	void UnregisterHotKey();
+
+	bool HandleHotKey(const Event&);
+	bool HitTest(const Point&) const override;
+	void DoToggle();
+
+	void WillDraw(const Region& /*drawFrame*/, const Region& /*clip*/) override;
+	void DidDraw(const Region& /*drawFrame*/, const Region& /*clip*/) override;
+	/** Draws the Control on the Output Display */
+	void DrawSelf(const Region& drawFrame, const Region& clip) override;
+	void DrawLabel(const Region& rgn) const;
+
+	BitOp GetDictOp() const noexcept override;
+	void SetState(State state, bool setval);
+
+protected:
+	/** Mouse Enter */
+	void OnMouseEnter(const MouseEvent& /*me*/, const DragOp*) override;
+	/** Mouse Leave */
+	void OnMouseLeave(const MouseEvent& /*me*/, const DragOp*) override;
+	/** Mouse Over */
+	bool OnMouseOver(const MouseEvent&) override;
+	/** Mouse Button Down */
+	bool OnMouseDown(const MouseEvent& /*me*/, unsigned short Mod) override;
+	/** Mouse Button Up */
+	bool OnMouseUp(const MouseEvent& /*me*/, unsigned short Mod) override;
+};
+
+}
+
+#endif

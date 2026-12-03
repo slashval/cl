@@ -1,0 +1,106 @@
+{
+   Suppress_Python1
+   Memcheck:Addr4
+   fun:PyObject_Free
+}
+
+{
+   Suppress_Python2
+   Memcheck:Addr8
+   fun:PyObject_Realloc
+}
+
+{
+   Suppress_Python3
+   Memcheck:Cond
+   fun:PyObject_Free
+}
+
+{
+   Suppress_Python4
+   Memcheck:Cond
+   fun:PyObject_Realloc
+}
+
+{
+   Suppress_Python5
+   Memcheck:Value8
+   fun:PyObject_Free
+}
+
+{
+   Suppress_Python6
+   Memcheck:Value8
+   fun:PyObject_Realloc
+}
+
+{
+   Suppress_Python7
+   Memcheck:Addr4
+   fun:PyObject_Realloc
+}
+
+{
+   Suppress_Python_initposix
+   Memcheck:Leak
+   ...
+   fun:_PyObject_GC_Malloc
+   ...
+   fun:initposix
+}
+
+{
+   Suppress_Python_initzipimport
+   Memcheck:Leak
+   ...
+   fun:_PyObject_GC_Malloc
+   ...
+   fun:initzipimport
+}
+
+{
+   Suppress_Python_PyInitializeEx
+   Memcheck:Leak
+   ...
+   fun:_PyObject_GC_Malloc
+   ...
+   fun:Py_InitializeEx
+}
+
+{
+   Suppress_SDL1
+   Memcheck:Addr8
+   fun:SDL_LoadFunction
+}
+
+{
+   Suppress_SDL2
+   Memcheck:Value4
+   fun:SDL_LoadFunction
+}
+
+{
+   Suppress_SDL3
+   Memcheck:Cond
+   obj:/lib/ld-2.7.so
+}
+
+{
+   Suppress_libc
+   Memcheck:Addr8
+   obj:/lib/ld-2.7.so
+}
+
+{
+   Suppress_libX11_1
+   Memcheck:Leak
+   ...
+   fun:XSetLocaleModifiers
+}
+
+{
+   Suppress_libX11_2
+   Memcheck:Leak
+   ...
+   fun:XCreateIC
+}

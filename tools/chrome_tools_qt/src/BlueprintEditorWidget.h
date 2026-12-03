@@ -40,6 +40,9 @@ public:
     /** @brief Selects a specific sub-tab and resource by category and filename. */
     void selectResource(const QString& category, const QString& filename);
 
+    bool hasUnsavedChanges() const;
+    bool saveIfDirty();
+
 signals:
     void statusMessage(const QString& msg, bool isError = false);
     void areaModified();
@@ -92,11 +95,22 @@ private slots:
 
 private:
     void loadOverridePreview(QLabel* label, const QString& resref, const QString& fallbackText);
+    QJsonArray collectEffectsTable(QTableWidget* table) const;
+    void commitTableEditor(QTableWidget* table);
 
     CliBridge* m_bridge;
     QTabWidget* m_tabs = nullptr;
     QString m_activeArea;
     QStringList m_areas;
+    bool m_loading = false;
+    bool m_suppressRefresh = false;
+    bool m_creDirty = false;
+    bool m_itmDirty = false;
+    bool m_splDirty = false;
+    bool m_stoDirty = false;
+    bool m_wmpDirty = false;
+    bool m_tblDirty = false;
+    bool m_tlkDirty = false;
 
     // 1. Creatures
     QJsonArray m_cres;

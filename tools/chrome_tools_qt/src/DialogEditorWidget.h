@@ -36,15 +36,23 @@ public:
     /** @brief Loads @p name (with or without @c .dlg extension) into the tree editor. */
     void loadDialog(const QString& name);
 
+    /** @brief Returns true if there are uncompiled/unsaved tree or node edits. */
+    bool hasUnsavedChanges() const { return m_dirty; }
+
+    /** @brief Commits and compiles the current dialog if dirty. */
+    bool saveIfDirty();
+
 signals:
     void statusMessage(const QString& msg, bool isError = false);
     void dialogWizardRequested();
 
 private slots:
     void onTreeSelectionChanged();
+    void onTreeContextMenu(const QPoint& pos);
     void onApplyAndCompile();
     void onAddState();
     void onAddReply();
+    void onDuplicateNode();
     void onDeleteNode();
     void onMoveUp();
     void onMoveDown();
@@ -55,6 +63,8 @@ private slots:
 
 private:
     void rebuildTree();
+    void commitCurrentNodeToModel();
+    void markDirty();
     void updatePlaytester(int stateIndex, const QString& note = QString());
 
     CliBridge* m_bridge;
@@ -65,6 +75,8 @@ private:
     int m_selState = 0;
     int m_selReply = -1;
     int m_playState = 0;
+    bool m_dirty = false;
+    bool m_loadingUi = false;
 
     QComboBox* m_dlgCombo = nullptr;
     QTreeWidget* m_tree = nullptr;

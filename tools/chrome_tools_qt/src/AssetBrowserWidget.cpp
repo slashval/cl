@@ -5,15 +5,19 @@
 
 #include "AssetBrowserWidget.h"
 
+#include <QApplication>
+#include <QClipboard>
 #include <QColor>
 #include <QComboBox>
 #include <QFileDialog>
 #include <QGroupBox>
+#include <QGuiApplication>
 #include <QHBoxLayout>
 #include <QInputDialog>
 #include <QLabel>
 #include <QLineEdit>
 #include <QListWidget>
+#include <QMenu>
 #include <QPainter>
 #include <QPlainTextEdit>
 #include <QPushButton>
@@ -30,13 +34,15 @@ AssetBrowserWidget::AssetBrowserWidget(CliBridge* bridge, QWidget* parent)
     rootLay->setContentsMargins(6, 6, 6, 6);
     rootLay->setSpacing(6);
 
-    // Filter + actions bar
-    auto* topBar = new QHBoxLayout();
+    // Compact 2-row filter + actions bar (fits narrow laptop screens)
+    auto* filterBar = new QHBoxLayout();
+    filterBar->setSpacing(4);
     m_sourceCombo = new QComboBox(this);
+    m_sourceCombo->setMaximumWidth(185);
     m_sourceCombo->addItem(QStringLiteral("Project Override"), QStringLiteral("project"));
     m_sourceCombo->addItem(QStringLiteral("Engine Source Library (gemrb_data)"), QStringLiteral("source"));
-    topBar->addWidget(new QLabel(QStringLiteral("Source:"), this));
-    topBar->addWidget(m_sourceCombo);
+    filterBar->addWidget(new QLabel(QStringLiteral("Source:"), this));
+    filterBar->addWidget(m_sourceCombo);
 
     m_profileCombo = new QComboBox(this);
     m_profileCombo->addItems({
@@ -48,10 +54,11 @@ AssetBrowserWidget::AssetBrowserWidget(CliBridge* bridge, QWidget* parent)
         QStringLiteral("iwd2"),
         QStringLiteral("pst")});
     m_profileCombo->setVisible(false);
-    topBar->addWidget(m_profileCombo);
+    filterBar->addWidget(m_profileCombo);
 
-    topBar->addWidget(new QLabel(QStringLiteral("Type:"), this));
+    filterBar->addWidget(new QLabel(QStringLiteral("Type:"), this));
     m_typeCombo = new QComboBox(this);
+    m_typeCombo->setMaximumWidth(85);
     m_typeCombo->addItems({
         QStringLiteral("All"),
         QStringLiteral("PNG"),
@@ -71,12 +78,15 @@ AssetBrowserWidget::AssetBrowserWidget(CliBridge* bridge, QWidget* parent)
         QStringLiteral("EFF"),
         QStringLiteral("PY"),
         QStringLiteral("INI")});
-    topBar->addWidget(m_typeCombo);
+    filterBar->addWidget(m_typeCombo);
 
     m_searchEdit = new QLineEdit(this);
     m_searchEdit->setPlaceholderText(QStringLiteral("Filter assets by filename..."));
-    topBar->addWidget(m_searchEdit, 1);
+    filterBar->addWidget(m_searchEdit, 1);
+    rootLay->addLayout(filterBar);
 
+    auto* actionBar = new QHBoxLayout();
+    actionBar->setSpacing(4);
     m_importSourceBtn = new QPushButton(QStringLiteral("Import to Project"), this);
     m_seedStarterBtn = new QPushButton(QStringLiteral("Seed Starter IE Pack"), this);
     m_importSourceBtn->setVisible(false);
@@ -85,30 +95,34 @@ AssetBrowserWidget::AssetBrowserWidget(CliBridge* bridge, QWidget* parent)
     auto* gimpBtn = new QPushButton(QStringLiteral("Edit in GIMP"), this);
     auto* exportBtn = new QPushButton(QStringLiteral("Export PNG"), this);
     auto* importBtn = new QPushButton(QStringLiteral("Import PNG..."), this);
-    auto* newGfxBtn = new QPushButton(QStringLiteral("New Blank Graphic..."), this);
-    topBar->addWidget(m_importSourceBtn);
-    topBar->addWidget(m_seedStarterBtn);
-    topBar->addWidget(gimpBtn);
-    topBar->addWidget(exportBtn);
-    topBar->addWidget(importBtn);
-    topBar->addWidget(newGfxBtn);
-    rootLay->addLayout(topBar);
+    auto* newGfxBtn = new QPushButton(QStringLiteral("New Graphic..."), this);
+    actionBar->addWidget(m_importSourceBtn);
+    actionBar->addWidget(m_seedStarterBtn);
+    actionBar->addWidget(gimpBtn);
+    actionBar->addWidget(exportBtn);
+    actionBar->addWidget(importBtn);
+    actionBar->addWidget(newGfxBtn);
+    actionBar->addStretch(1);
+    rootLay->addLayout(actionBar);
 
     auto* splitter = new QSplitter(Qt::Horizontal, this);
 
     // Left: Asset list
     auto* listBox = new QGroupBox(QStringLiteral("Project Assets (override/ && sounds/)"), splitter);
+    listBox->setMinimumWidth(145);
     auto* listLay = new QVBoxLayout(listBox);
     m_list = new QListWidget(listBox);
+    m_list->setContextMenuPolicy(Qt::CustomContextMenu);
     listLay->addWidget(m_list);
 
     // Right: Preview + Metadata + Palette + BAM Player
     auto* prevBox = new QGroupBox(QStringLiteral("Preview && Inspector"), splitter);
+    prevBox->setMinimumWidth(250);
     auto* prevLay = new QVBoxLayout(prevBox);
 
     m_previewLabel = new QLabel(QStringLiteral("Select an asset to inspect"), prevBox);
     m_previewLabel->setAlignment(Qt::AlignCenter);
-    m_previewLabel->setMinimumSize(420, 320);
+    m_previewLabel->setMinimumSize(240, 200);
     m_previewLabel->setStyleSheet(QStringLiteral("background: #181818; border: 1px solid #3c3c3c; border-radius: 4px;"));
     prevLay->addWidget(m_previewLabel, 1);
 
@@ -172,6 +186,35 @@ AssetBrowserWidget::AssetBrowserWidget(CliBridge* bridge, QWidget* parent)
     connect(m_importSourceBtn, &QPushButton::clicked, this, &AssetBrowserWidget::onImportEngineAsset);
     connect(m_seedStarterBtn, &QPushButton::clicked, this, &AssetBrowserWidget::onSeedStarterAssets);
     connect(m_list, &QListWidget::currentRowChanged, this, &AssetBrowserWidget::onAssetSelected);
+    connect(m_list, &QListWidget::customContextMenuRequested, this, [this](const QPoint& pos) {
+        if (auto* it = m_list->itemAt(pos)) {
+            m_list->setCurrentItem(it);
+        }
+        const bool isSrc = (m_sourceCombo->currentData().toString() == QStringLiteral("source"));
+        QMenu menu(this);
+        if (!m_currentFile.isEmpty()) {
+            if (isSrc) {
+                menu.addAction(QStringLiteral("Import %1 into Project Override").arg(m_currentFile), this, &AssetBrowserWidget::onImportEngineAsset);
+            } else {
+                menu.addAction(QStringLiteral("Open %1 in GIMP").arg(m_currentFile), this, [this]() {
+                    emit openGimpRequested(m_currentFile);
+                });
+                menu.addAction(QStringLiteral("Export %1 as PNG...").arg(m_currentFile), this, &AssetBrowserWidget::onExportPng);
+                menu.addAction(QStringLiteral("Replace / Import PNG into Project..."), this, &AssetBrowserWidget::onImportPng);
+            }
+            menu.addAction(QStringLiteral("Copy Filename"), this, [this]() {
+                if (auto* cb = QGuiApplication::clipboard()) {
+                    cb->setText(m_currentFile);
+                }
+            });
+            menu.addSeparator();
+        }
+        if (!isSrc) {
+            menu.addAction(QStringLiteral("New Blank Graphic..."), this, &AssetBrowserWidget::onNewGraphic);
+        }
+        menu.addAction(QStringLiteral("Refresh Asset List"), this, &AssetBrowserWidget::refreshList);
+        menu.exec(m_list->viewport()->mapToGlobal(pos));
+    });
     connect(m_playBtn, &QPushButton::clicked, this, &AssetBrowserWidget::onTogglePlay);
     connect(m_cycleSpin, QOverload<int>::of(&QSpinBox::valueChanged), this, &AssetBrowserWidget::onCycleChanged);
     connect(m_fpsSpin, QOverload<int>::of(&QSpinBox::valueChanged), this, [this](int fps) {

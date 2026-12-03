@@ -491,12 +491,20 @@ def decompile_bcs_text(bcs_text, ids=None):
 
 
 def list_scripts():
-    """Return dict with bcs, baf, and gui script lists."""
+    """Return dict with bcs, baf, demo gui, and shared gui script lists."""
+    from . import SHARED_GUISCRIPTS_DIR
+
     os.makedirs(SOURCE_DIR, exist_ok=True)
     bcs = sorted(f for f in os.listdir(OVERRIDE_DIR) if f.lower().endswith(".bcs"))
     baf = sorted(f for f in os.listdir(SOURCE_DIR) if f.lower().endswith(".baf"))
     gui = sorted(f for f in os.listdir(GUISCRIPTS_DIR) if f.lower().endswith(".py")) if os.path.isdir(GUISCRIPTS_DIR) else []
-    return {"bcs": bcs, "baf": baf, "gui": gui}
+    shared_gui = []
+    if os.path.isdir(SHARED_GUISCRIPTS_DIR):
+        shared_gui = sorted(
+            f for f in os.listdir(SHARED_GUISCRIPTS_DIR)
+            if f.lower().endswith(".py") and os.path.isfile(os.path.join(SHARED_GUISCRIPTS_DIR, f))
+        )
+    return {"bcs": bcs, "baf": baf, "gui": gui, "shared_gui": shared_gui}
 
 
 def _resolve_script(name):

@@ -8,6 +8,7 @@ import GUIINV
 import GUIMA
 import ProjectConfig
 import ScenePlate
+from UIControls import Btn, Lbl, build_buttons_from_array, build_labels_from_array
 from GUIDefines import *
 
 IE_GUI_WINDOW = 255
@@ -171,12 +172,24 @@ def _run_autotest():
 	assert MessageWindow.GetControl(21) is None, "Dialog View button should not exist on MessageWindow"
 	assert WorldHudWindow.GetControl(3) is None, "Dialog View button should not exist on WorldHudWindow"
 
-	# Verify dynamic ScenePlate overrides & rules
-	ScenePlate.SetPlate("plt_override")
-	assert ScenePlate.ResolveScenePlate({"Dialog": "NPC01", "StateIndex": 0, "SpeakerScriptName": "npc01", "Speaker": ""}, cfg) == "plt_override"
-	ScenePlate.ClearPlate()
-	plate = ScenePlate.SetPlate.ResolveScenePlate({"Dialog": "NPC01", "StateIndex": 0, "SpeakerScriptName": "npc01", "Speaker": ""}, cfg)
-	assert isinstance(plate, str) and len(plate) > 0
+	# Verify runtime array registry & dynamic Btn.SetVisible.Guide API
+	try:
+		assert Btn.get("Guide") is not None and Btn.get("Options") is not None, "World HUD buttons must register in Btn"
+		Btn.SetVisible.Guide(False)
+		assert Btn.IsVisible.Guide() is False and Btn.get("Guide").IsVisible() is False
+		Btn.SetVisible.Guide(True)
+		assert Btn.IsVisible.Guide() is True and Btn.get("Guide").IsVisible() is True
+
+		# Verify dynamic ScenePlate overrides & rules
+		ScenePlate.SetPlate("plt_override")
+		assert ScenePlate.ResolveScenePlate({"Dialog": "NPC01", "StateIndex": 0, "SpeakerScriptName": "npc01", "Speaker": ""}, cfg) == "plt_override"
+		ScenePlate.ClearPlate()
+		plate = ScenePlate.ResolveScenePlate({"Dialog": "NPC01", "StateIndex": 0, "SpeakerScriptName": "npc01", "Speaker": ""}, cfg)
+		assert isinstance(plate, str) and len(plate) > 0
+	except Exception:
+		traceback.print_exc()
+		GemRB.Quit()
+		return
 
 	AdjustPrimaryVariable()
 	ProjectConfig.OpenOptionsWindow()
@@ -298,53 +311,42 @@ def OnLoad():
 		+ results
 	)
 
-	PauseButton = MessageWindow.GetControl(2)
-	PauseButton.OnPress(lambda: GemRB.GamePause(2, 0))
-	PauseButton.SetAnimation("loading", 0, A_ANI_GAMEANIM)
-	PauseButton.SetFlags(IE_GUI_BUTTON_PICTURE | IE_GUI_BUTTON_NORMAL, OP_SET)
-
-	MapButton = MessageWindow.GetControl(3)
-	MapButton.SetText("M")
-	MapButton.OnPress(GUIMA.OpenMapWindow)
-
-	CenterButton = MessageWindow.GetControl(4)
-	CenterButton.SetText("C")
-	CenterButton.OnPress(CenterOnParty)
-
-	InventoryButton = MessageWindow.GetControl(5)
-	InventoryButton.SetText("I")
-	InventoryButton.OnPress(GUIINV.OpenInventoryWindow)
-
+	core_world_buttons = [
+		{"key": "Pause", "id": 2, "existing": True, "styled": False, "anim": ("loading", 0, A_ANI_GAMEANIM), "flags_set": IE_GUI_BUTTON_PICTURE | IE_GUI_BUTTON_NORMAL, "on_press": lambda: GemRB.GamePause(2, 0)},
+		{"key": "Map", "id": 3, "existing": True, "styled": False, "default_label": "M", "on_press": GUIMA.OpenMapWindow},
+		{"key": "Center", "id": 4, "existing": True, "styled": False, "default_label": "C", "on_press": CenterOnParty},
+		{"key": "Inventory", "id": 5, "existing": True, "styled": False, "default_label": "I", "on_press": GUIINV.OpenInventoryWindow},
+	]
 	hud_ui = ProjectConfig.get_ui_layout(cfg)["world_hud"]
-	st_cfg = hud_ui["strip"]
-	WorldStripLabel = MessageWindow.CreateLabel(
-		20, int(st_cfg["x"]), int(st_cfg["y"]), int(st_cfg["w"]), int(st_cfg["h"]), "FLOATTXT", "", IE_FONT_ALIGN_LEFT | IE_FONT_SINGLE_LINE
-	)
-	WorldStripLabel.SetFlags(IE_GUI_LABEL_USE_COLOR, OP_OR)
-	WorldStripLabel.SetColor({"r": int(st_cfg["text_r"]), "g": int(st_cfg["text_g"]), "b": int(st_cfg["text_b"]), "a": 255})
-	WorldStripLabel.SetVisible(bool(st_cfg.get("visible", True)))
-
-	ob_cfg = hud_ui["options_btn"]
-	OptBtn = MessageWindow.CreateButton(22, int(ob_cfg["x"]), int(ob_cfg["y"]), int(ob_cfg["w"]), int(ob_cfg["h"]))
-	ProjectConfig.style_button(
-		OptBtn,
-		ob_cfg.get("label") or "Options",
-		{"r": int(ob_cfg["bg_r"]), "g": int(ob_cfg["bg_g"]), "b": int(ob_cfg["bg_b"]), "a": 240},
-		{"r": int(ob_cfg["text_r"]), "g": int(ob_cfg["text_g"]), "b": int(ob_cfg["text_b"]), "a": 255},
-	)
-	OptBtn.SetVisible(bool(ob_cfg.get("visible", True)))
-	OptBtn.OnPress(ProjectConfig.OpenOptionsWindow)
-
-	gb_cfg = hud_ui["guide_btn"]
-	GuideBtn = MessageWindow.CreateButton(23, int(gb_cfg["x"]), int(gb_cfg["y"]), int(gb_cfg["w"]), int(gb_cfg["h"]))
-	ProjectConfig.style_button(
-		GuideBtn,
-		gb_cfg.get("label") or "Guide",
-		{"r": int(gb_cfg["bg_r"]), "g": int(gb_cfg["bg_g"]), "b": int(gb_cfg["bg_b"]), "a": 240},
-		{"r": int(gb_cfg["text_r"]), "g": int(gb_cfg["text_g"]), "b": int(gb_cfg["text_b"]), "a": 255},
-	)
-	GuideBtn.SetVisible(bool(gb_cfg.get("visible", True)))
-	GuideBtn.OnPress(ProjectConfig.OpenGuideWindow)
+	world_hud_labels = [
+		{
+			"key": "WorldStrip",
+			"id": 20,
+			"config_key": "strip",
+			"font": "FLOATTXT",
+			"align": IE_FONT_ALIGN_LEFT | IE_FONT_SINGLE_LINE,
+		},
+	]
+	world_hud_buttons = [
+		{
+			"key": "Options",
+			"config_key": "options_btn",
+			"id": 22,
+			"default_label": "Options",
+			"on_press": ProjectConfig.OpenOptionsWindow,
+		},
+		{
+			"key": "Guide",
+			"config_key": "guide_btn",
+			"id": 23,
+			"default_label": "Guide",
+			"on_press": ProjectConfig.OpenGuideWindow,
+		},
+	]
+	build_buttons_from_array(MessageWindow, hud_ui, core_world_buttons, registry=Btn)
+	labels = build_labels_from_array(MessageWindow, hud_ui, world_hud_labels, registry=Lbl)
+	WorldStripLabel = labels.get("WorldStrip")
+	build_buttons_from_array(MessageWindow, hud_ui, world_hud_buttons, registry=Btn)
 
 	_create_world_hud_cluster()
 	RefreshWorldViewHUD()

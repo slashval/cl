@@ -5,10 +5,12 @@
 
 #include "ViewModeEditorWidget.h"
 
+#include <QApplication>
 #include <QCheckBox>
 #include <QColorDialog>
 #include <QComboBox>
 #include <QFormLayout>
+#include <QFrame>
 #include <QGraphicsItem>
 #include <QGraphicsRectItem>
 #include <QGraphicsScene>
@@ -22,6 +24,7 @@
 #include <QJsonArray>
 #include <QLabel>
 #include <QLineEdit>
+#include <QMenu>
 #include <QPixmap>
 #include <QPushButton>
 #include <QResizeEvent>
@@ -191,12 +194,13 @@ ViewModeEditorWidget::ViewModeEditorWidget(CliBridge* bridge, QWidget* parent)
 
     // Left: Tabbed Settings (World / Title&Options / Scene Plate / Rules)
     auto* leftTabs = new QTabWidget(split);
-    leftTabs->setMinimumWidth(360);
+    leftTabs->setMinimumWidth(220);
 
     // Tab 1: World View & Title Options
     auto* tabWorld = new QWidget(leftTabs);
     auto* wvScroll = new QScrollArea(tabWorld);
     wvScroll->setWidgetResizable(true);
+    wvScroll->setFrameShape(QFrame::NoFrame);
     auto* wvBody = new QWidget(wvScroll);
     auto* wvLay = new QVBoxLayout(wvBody);
 
@@ -213,9 +217,9 @@ ViewModeEditorWidget::ViewModeEditorWidget(CliBridge* bridge, QWidget* parent)
     wvForm->addRow(QStringLiteral("Gauges:"), m_wvGauges);
 
     auto* gimpWvRow = new QHBoxLayout();
-    auto* editHudBtn = new QPushButton(QStringLiteral("Edit HUD Plate"), wvGroup);
-    auto* editPortBtn = new QPushButton(QStringLiteral("Edit Portrait"), wvGroup);
-    auto* editTitleBtn = new QPushButton(QStringLiteral("Edit Title Plate"), wvGroup);
+    auto* editHudBtn = new QPushButton(QStringLiteral("HUD Plate..."), wvGroup);
+    auto* editPortBtn = new QPushButton(QStringLiteral("Portrait..."), wvGroup);
+    auto* editTitleBtn = new QPushButton(QStringLiteral("Title Plate..."), wvGroup);
     gimpWvRow->addWidget(editHudBtn);
     gimpWvRow->addWidget(editPortBtn);
     gimpWvRow->addWidget(editTitleBtn);
@@ -248,22 +252,27 @@ ViewModeEditorWidget::ViewModeEditorWidget(CliBridge* bridge, QWidget* parent)
     tabWorldLay->addWidget(wvScroll);
     leftTabs->addTab(tabWorld, QStringLiteral("World && Options"));
 
-    // Tab 2: Scene Plate & 2DA Rules
+    // Tab 2: Scene Plate & 2DA Rules (scrollable for small screens)
     auto* tabScene = new QWidget(leftTabs);
-    auto* dvLay = new QVBoxLayout(tabScene);
+    auto* dvScroll = new QScrollArea(tabScene);
+    dvScroll->setWidgetResizable(true);
+    dvScroll->setFrameShape(QFrame::NoFrame);
+    auto* dvBody = new QWidget(dvScroll);
+    auto* dvLay = new QVBoxLayout(dvBody);
+
     auto* modeForm = new QFormLayout();
-    m_dvModeCombo = new QComboBox(tabScene);
+    m_dvModeCombo = new QComboBox(dvBody);
     m_dvModeCombo->addItem(QStringLiteral("Classic"), QStringLiteral("classic"));
     m_dvModeCombo->addItem(QStringLiteral("Cinematic"), QStringLiteral("cinematic"));
     modeForm->addRow(QStringLiteral("Display Mode:"), m_dvModeCombo);
     dvLay->addLayout(modeForm);
 
-    auto* flagsBox = new QGroupBox(QStringLiteral("Window Flags"), tabScene);
+    auto* flagsBox = new QGroupBox(QStringLiteral("Window Flags"), dvBody);
     auto* flagsGrid = new QGridLayout(flagsBox);
-    m_dvCenterCheck = new QCheckBox(QStringLiteral("Center on Screen"), flagsBox);
-    m_dvShowPlateCheck = new QCheckBox(QStringLiteral("Show Scene Plate"), flagsBox);
+    m_dvCenterCheck = new QCheckBox(QStringLiteral("Center Screen"), flagsBox);
+    m_dvShowPlateCheck = new QCheckBox(QStringLiteral("Show Plate"), flagsBox);
     m_dvShowPortCheck = new QCheckBox(QStringLiteral("Show Portrait"), flagsBox);
-    m_dvShowSpeakerCheck = new QCheckBox(QStringLiteral("Show Speaker Name"), flagsBox);
+    m_dvShowSpeakerCheck = new QCheckBox(QStringLiteral("Show Speaker"), flagsBox);
     m_dvShowGaugesCheck = new QCheckBox(QStringLiteral("Show Gauges"), flagsBox);
     m_dvDimBgCheck = new QCheckBox(QStringLiteral("Dim Background"), flagsBox);
     m_dvAllowEscCheck = new QCheckBox(QStringLiteral("Allow ESC to Close"), flagsBox);
@@ -276,13 +285,13 @@ ViewModeEditorWidget::ViewModeEditorWidget(CliBridge* bridge, QWidget* parent)
     flagsGrid->addWidget(m_dvAllowEscCheck, 3, 0, 1, 2);
     dvLay->addWidget(flagsBox);
 
-    auto* geomBox = new QGroupBox(QStringLiteral("Frame"), tabScene);
+    auto* geomBox = new QGroupBox(QStringLiteral("Frame"), dvBody);
     auto* geomForm = new QFormLayout(geomBox);
     m_dvTitle = new QLineEdit(geomBox);
     m_dvScenePlate = new QLineEdit(geomBox);
     geomForm->addRow(QStringLiteral("Title:"), m_dvTitle);
     geomForm->addRow(QStringLiteral("Default Plate:"), m_dvScenePlate);
-    auto* xyRow = new QHBoxLayout();
+    auto* xyGrid = new QGridLayout();
     m_dvXSpin = new QSpinBox(geomBox);
     m_dvXSpin->setRange(0, 4096);
     m_dvYSpin = new QSpinBox(geomBox);
@@ -293,22 +302,24 @@ ViewModeEditorWidget::ViewModeEditorWidget(CliBridge* bridge, QWidget* parent)
     m_dvHSpin->setRange(320, 4096);
     m_dvAlphaSpin = new QSpinBox(geomBox);
     m_dvAlphaSpin->setRange(0, 255);
-    xyRow->addWidget(new QLabel(QStringLiteral("X:"), geomBox));
-    xyRow->addWidget(m_dvXSpin);
-    xyRow->addWidget(new QLabel(QStringLiteral("Y:"), geomBox));
-    xyRow->addWidget(m_dvYSpin);
-    xyRow->addWidget(new QLabel(QStringLiteral("W:"), geomBox));
-    xyRow->addWidget(m_dvWSpin);
-    xyRow->addWidget(new QLabel(QStringLiteral("H:"), geomBox));
-    xyRow->addWidget(m_dvHSpin);
-    xyRow->addWidget(new QLabel(QStringLiteral("Alpha:"), geomBox));
-    xyRow->addWidget(m_dvAlphaSpin);
-    geomForm->addRow(QStringLiteral("Bounds:"), xyRow);
+    xyGrid->addWidget(new QLabel(QStringLiteral("X:"), geomBox), 0, 0);
+    xyGrid->addWidget(m_dvXSpin, 0, 1);
+    xyGrid->addWidget(new QLabel(QStringLiteral("Y:"), geomBox), 0, 2);
+    xyGrid->addWidget(m_dvYSpin, 0, 3);
+    xyGrid->addWidget(new QLabel(QStringLiteral("W:"), geomBox), 1, 0);
+    xyGrid->addWidget(m_dvWSpin, 1, 1);
+    xyGrid->addWidget(new QLabel(QStringLiteral("H:"), geomBox), 1, 2);
+    xyGrid->addWidget(m_dvHSpin, 1, 3);
+    xyGrid->addWidget(new QLabel(QStringLiteral("Alpha:"), geomBox), 2, 0);
+    xyGrid->addWidget(m_dvAlphaSpin, 2, 1);
+    geomForm->addRow(QStringLiteral("Bounds:"), xyGrid);
     dvLay->addWidget(geomBox);
 
-    auto* rulesBox = new QGroupBox(QStringLiteral("Scene Plate Rules (sceneplt.2da)"), tabScene);
+    auto* rulesBox = new QGroupBox(QStringLiteral("Scene Plate Rules (sceneplt.2da)"), dvBody);
     auto* rulesLay = new QVBoxLayout(rulesBox);
     m_dvRulesTable = new QTableWidget(0, 4, rulesBox);
+    m_dvRulesTable->setMinimumHeight(130);
+    m_dvRulesTable->setContextMenuPolicy(Qt::CustomContextMenu);
     m_dvRulesTable->setHorizontalHeaderLabels({
         QStringLiteral("Type"),
         QStringLiteral("ID / Key"),
@@ -321,13 +332,17 @@ ViewModeEditorWidget::ViewModeEditorWidget(CliBridge* bridge, QWidget* parent)
     auto* dvBtnRow = new QHBoxLayout();
     auto* addRuleBtn = new QPushButton(QStringLiteral("Add Rule"), rulesBox);
     auto* remRuleBtn = new QPushButton(QStringLiteral("Remove Rule"), rulesBox);
-    auto* gimpSceneBtn = new QPushButton(QStringLiteral("Edit Plate in GIMP"), rulesBox);
+    auto* gimpSceneBtn = new QPushButton(QStringLiteral("GIMP Plate..."), rulesBox);
     dvBtnRow->addWidget(addRuleBtn);
     dvBtnRow->addWidget(remRuleBtn);
     dvBtnRow->addStretch();
     dvBtnRow->addWidget(gimpSceneBtn);
     rulesLay->addLayout(dvBtnRow);
     dvLay->addWidget(rulesBox, 1);
+    dvScroll->setWidget(dvBody);
+    auto* tabSceneLay = new QVBoxLayout(tabScene);
+    tabSceneLay->setContentsMargins(0, 0, 0, 0);
+    tabSceneLay->addWidget(dvScroll);
     leftTabs->addTab(tabScene, QStringLiteral("Scene Plate && Rules"));
 
     split->addWidget(leftTabs);
@@ -352,7 +367,8 @@ ViewModeEditorWidget::ViewModeEditorWidget(CliBridge* bridge, QWidget* parent)
     m_canvasView = new QGraphicsView(m_canvasScene, wysiwygBox);
     m_canvasView->setRenderHint(QPainter::Antialiasing, true);
     m_canvasView->setBackgroundBrush(QColor(16, 18, 22));
-    m_canvasView->setMinimumSize(520, 380);
+    m_canvasView->setMinimumSize(260, 200);
+    m_canvasView->setContextMenuPolicy(Qt::CustomContextMenu);
     wyLay->addWidget(m_canvasView, 1);
 
     auto* inspBox = new QGroupBox(QStringLiteral("Selected Widget Properties"), wysiwygBox);
@@ -378,24 +394,26 @@ ViewModeEditorWidget::ViewModeEditorWidget(CliBridge* bridge, QWidget* parent)
     m_wTextColorBtn = new QPushButton(QStringLiteral("Text Color"), inspBox);
 
     inspGrid->addWidget(m_wVisCheck, 0, 0);
-    inspGrid->addWidget(new QLabel(QStringLiteral("Label / Text:"), inspBox), 0, 1);
-    inspGrid->addWidget(m_wLabelEdit, 0, 2, 1, 3);
-    inspGrid->addWidget(m_wBgColorBtn, 0, 5);
-    inspGrid->addWidget(m_wTextColorBtn, 0, 6);
+    inspGrid->addWidget(new QLabel(QStringLiteral("Label:"), inspBox), 0, 1);
+    inspGrid->addWidget(m_wLabelEdit, 0, 2, 1, 2);
 
     inspGrid->addWidget(new QLabel(QStringLiteral("X:"), inspBox), 1, 0);
     inspGrid->addWidget(m_wXSpin, 1, 1);
     inspGrid->addWidget(new QLabel(QStringLiteral("Y:"), inspBox), 1, 2);
     inspGrid->addWidget(m_wYSpin, 1, 3);
-    inspGrid->addWidget(new QLabel(QStringLiteral("W:"), inspBox), 1, 4);
-    inspGrid->addWidget(m_wWSpin, 1, 5);
-    inspGrid->addWidget(new QLabel(QStringLiteral("H:"), inspBox), 1, 6);
-    inspGrid->addWidget(m_wHSpin, 1, 7);
 
-    inspGrid->addWidget(new QLabel(QStringLiteral("HUD Name Mode:"), inspBox), 2, 0, 1, 2);
-    inspGrid->addWidget(m_wNameModeCombo, 2, 2, 1, 3);
-    inspGrid->addWidget(new QLabel(QStringLiteral("Gauge Lines:"), inspBox), 2, 5);
-    inspGrid->addWidget(m_wMaxGaugesSpin, 2, 6, 1, 2);
+    inspGrid->addWidget(new QLabel(QStringLiteral("W:"), inspBox), 2, 0);
+    inspGrid->addWidget(m_wWSpin, 2, 1);
+    inspGrid->addWidget(new QLabel(QStringLiteral("H:"), inspBox), 2, 2);
+    inspGrid->addWidget(m_wHSpin, 2, 3);
+
+    inspGrid->addWidget(m_wBgColorBtn, 3, 0);
+    inspGrid->addWidget(m_wTextColorBtn, 3, 1);
+    inspGrid->addWidget(new QLabel(QStringLiteral("Gauge Lines:"), inspBox), 3, 2);
+    inspGrid->addWidget(m_wMaxGaugesSpin, 3, 3);
+
+    inspGrid->addWidget(new QLabel(QStringLiteral("HUD Name:"), inspBox), 4, 0);
+    inspGrid->addWidget(m_wNameModeCombo, 4, 1, 1, 3);
 
     wyLay->addWidget(inspBox);
     split->addWidget(wysiwygBox);
@@ -429,6 +447,7 @@ ViewModeEditorWidget::ViewModeEditorWidget(CliBridge* bridge, QWidget* parent)
     connect(m_widgetCombo, QOverload<int>::of(&QComboBox::currentIndexChanged), this, &ViewModeEditorWidget::onWidgetComboChanged);
 
     for (auto* w : {m_wvBanner, m_wvHudPlate, m_wvPortrait, m_wvGauges, m_dvTitle, m_dvScenePlate, m_tsBg}) {
+        connect(w, &QLineEdit::textEdited, this, &ViewModeEditorWidget::scheduleAutoSave);
         connect(w, &QLineEdit::editingFinished, this, &ViewModeEditorWidget::scheduleAutoSave);
     }
     for (auto* s : {m_dvXSpin, m_dvYSpin, m_dvWSpin, m_dvHSpin, m_dvAlphaSpin, m_optDiff, m_optScroll, m_optTooltip, m_optBright}) {
@@ -450,6 +469,39 @@ ViewModeEditorWidget::ViewModeEditorWidget(CliBridge* bridge, QWidget* parent)
     });
     connect(m_dvRulesTable, &QTableWidget::cellChanged, this, [this]() {
         if (!m_loading) scheduleAutoSave();
+    });
+    connect(m_dvRulesTable, &QTableWidget::customContextMenuRequested, this, [this](const QPoint& pos) {
+        QMenu menu(this);
+        menu.addAction(QStringLiteral("Add Scene Plate Rule"), this, &ViewModeEditorWidget::onAddRule);
+        QTableWidgetItem* clicked = m_dvRulesTable->itemAt(pos);
+        if (clicked) {
+            m_dvRulesTable->setCurrentCell(clicked->row(), clicked->column());
+            menu.addAction(QStringLiteral("Remove Selected Rule"), this, &ViewModeEditorWidget::onRemoveRule);
+            if (auto* plateItem = m_dvRulesTable->item(clicked->row(), 3)) {
+                const QString plate = plateItem->text().trimmed();
+                if (!plate.isEmpty()) {
+                    menu.addAction(QStringLiteral("Open %1 in GIMP").arg(plate), this, [this, plate]() {
+                        emit openGimpRequested(plate + QStringLiteral(".png"));
+                    });
+                }
+            }
+        }
+        menu.addSeparator();
+        menu.addAction(QStringLiteral("Save View Modes Now"), this, &ViewModeEditorWidget::onSave);
+        menu.exec(m_dvRulesTable->viewport()->mapToGlobal(pos));
+    });
+    connect(m_canvasView, &QGraphicsView::customContextMenuRequested, this, [this](const QPoint& pos) {
+        QMenu menu(this);
+        if (!m_selKey.isEmpty()) {
+            menu.addAction(
+                m_wVisCheck->isChecked() ? QStringLiteral("Hide Selected Widget (%1)").arg(m_selKey)
+                                         : QStringLiteral("Show Selected Widget (%1)").arg(m_selKey),
+                this, [this]() { m_wVisCheck->toggle(); });
+        }
+        menu.addAction(QStringLiteral("Reset Current Screen Layout to Defaults"), this, &ViewModeEditorWidget::onResetScreenDefaults);
+        menu.addSeparator();
+        menu.addAction(QStringLiteral("Save View Modes Now"), this, &ViewModeEditorWidget::onSave);
+        menu.exec(m_canvasView->viewport()->mapToGlobal(pos));
     });
 
     connect(m_wVisCheck, &QCheckBox::toggled, this, &ViewModeEditorWidget::onInspectorEdited);
@@ -501,6 +553,15 @@ void ViewModeEditorWidget::flushPendingEdits()
     if (m_dirty) {
         onSave();
     }
+}
+
+bool ViewModeEditorWidget::saveIfDirty()
+{
+    m_autoSaveTimer->stop();
+    if (m_dirty) {
+        onSave();
+    }
+    return !m_dirty;
 }
 
 void ViewModeEditorWidget::normalizeUiLayout()
@@ -969,7 +1030,12 @@ void ViewModeEditorWidget::onRemoveRule()
 
 void ViewModeEditorWidget::onSave()
 {
-    m_dirty = false;
+    m_autoSaveTimer->stop();
+    if (QWidget* fw = QApplication::focusWidget()) {
+        if (m_dvRulesTable && m_dvRulesTable->isAncestorOf(fw)) {
+            fw->clearFocus();
+        }
+    }
     QJsonArray gauges;
     for (const QString& part : m_wvGauges->text().split(QLatin1Char(','), Qt::SkipEmptyParts)) {
         const QString p = part.trimmed().toUpper();
@@ -1053,5 +1119,6 @@ void ViewModeEditorWidget::onSave()
         emit statusMessage(err, true);
         return;
     }
+    m_dirty = false;
     emit statusMessage(QStringLiteral("Saved View Modes, UI Layout & sceneplt.2da."));
 }

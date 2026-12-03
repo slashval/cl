@@ -59,6 +59,8 @@ public:
 
     void setAutoSaveEnabled(bool enabled);
     void flushPendingEdits();
+    bool hasUnsavedChanges() const { return m_dirty; }
+    bool saveIfDirty();
 
 public slots:
     void saveAndCompile();

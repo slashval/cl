@@ -91,6 +91,7 @@ from .project_mgr import (
     load_project,
     save_project,
     search_module,
+    sync_if_active_project,
     sync_runtime_back_to_project,
     validate_module,
 )
@@ -118,9 +119,26 @@ def _cmd_project_get(_payload):
 
 
 def _cmd_project_save(payload):
-    proj = payload["project"]
+    incoming = payload["project"]
     path = payload.get("path") or None
-    saved = save_project(proj, proj_path=path, sync_assets=True, activate=True)
+    cur_proj, cur_path = load_project(path)
+    target_path = path or cur_path
+    # Preserve sibling-editor sections unless explicitly updated so saving Project Settings
+    # never clobbers View Modes (ui_layout, world_view, options_defaults, dialog_view.window/flags)
+    # or Area Map starting coordinates unless provided.
+    if payload.get("preserve_sibling_sections", True) and isinstance(cur_proj, dict):
+        merged = dict(cur_proj)
+        for k, v in incoming.items():
+            if isinstance(v, dict) and isinstance(cur_proj.get(k), dict) and k in ("dialog_view", "title_screen", "world_view", "engine", "options_defaults"):
+                sec_merged = dict(cur_proj[k])
+                sec_merged.update(v)
+                merged[k] = sec_merged
+            else:
+                merged[k] = v
+        proj = merged
+    else:
+        proj = incoming
+    saved = save_project(proj, proj_path=target_path, sync_assets=True, activate=True)
     return {"ok": True, "path": saved, "project": proj}
 
 
@@ -509,19 +527,42 @@ def _collect_script_project_symbols():
     }
 
 
+def _classify_script(fn, kind):
+    low = fn.lower()
+    if kind in ("baf", "bcs"):
+        if low.startswith("ar"):
+            return "Area Scripts (.baf / .bcs)"
+        if low.startswith(("scene", "cav", "cut")):
+            return "Cutscenes & Triggers (.baf / .bcs)"
+        return "NPC & Entity Scripts (.baf / .bcs)"
+    if kind == "gui":
+        if low in ("messagewindow.py", "uicontrols.py", "guiworld.py", "start.py", "setupgame.py", "game.py", "quitgame.py"):
+            return "Demo UI — Core & HUD (.py)"
+        if low in ("sceneplate.py", "projectconfig.py"):
+            return "Demo UI — Scene Plate & Config (.py)"
+        if low in ("guiinv.py", "guima.py", "guiopt.py", "guijnrl.py", "guimg.py", "guipr.py", "loadscreen.py", "autodetect.py", "tests.py"):
+            return "Demo UI — Screens & Tests (.py)"
+        return "Demo UI — Custom Modules (.py)"
+    return "Shared GemRB GUIScripts (.py)"
+
+
 def _cmd_script_list(_payload):
+    from . import SHARED_GUISCRIPTS_DIR
+
     res = list_scripts()
     items = []
     seen = set()
     for fn in res["baf"]:
         seen.add(fn.rsplit(".", 1)[0].lower())
-        items.append({"label": fn, "kind": "baf", "path": os.path.join(SOURCE_DIR, fn)})
+        items.append({"label": fn, "kind": "baf", "group": _classify_script(fn, "baf"), "path": os.path.join(SOURCE_DIR, fn)})
     for fn in res["bcs"]:
         stem = fn.rsplit(".", 1)[0].lower()
         if stem not in seen:
-            items.append({"label": fn, "kind": "bcs", "path": os.path.join(OVERRIDE_DIR, fn)})
+            items.append({"label": fn, "kind": "bcs", "group": _classify_script(fn, "bcs"), "path": os.path.join(OVERRIDE_DIR, fn)})
     for fn in res["gui"]:
-        items.append({"label": fn, "kind": "gui", "path": os.path.join(GUISCRIPTS_DIR, fn)})
+        items.append({"label": fn, "kind": "gui", "group": _classify_script(fn, "gui"), "path": os.path.join(GUISCRIPTS_DIR, fn)})
+    for fn in res.get("shared_gui", []):
+        items.append({"label": f"shared/{fn}", "kind": "gui", "group": _classify_script(fn, "shared_gui"), "path": os.path.join(SHARED_GUISCRIPTS_DIR, fn)})
     cat = load_scripting_catalog()
     return {"scripts": items, "catalog": cat, "project_symbols": _collect_script_project_symbols()}
 
@@ -691,7 +732,7 @@ def _cmd_view_mode_set(payload):
             proj[key] = payload[key]
     if "scene_plates" in payload:
         _write_sceneplt(payload["scene_plates"])
-    save_project(proj, proj_path=path, sync_assets=True, activate=True)
+    save_project(proj, proj_path=path, sync_assets=True, activate=True, update_start_tables=False)
     return {"ok": True}
 
 
@@ -730,6 +771,7 @@ HANDLERS = {
     "project_list": _cmd_project_list,
     "project_get": _cmd_project_get,
     "project_save": _cmd_project_save,
+    "project_sync": lambda _p: {"ok": True, "synced_path": sync_if_active_project() or "", "key_count": rebuild_key()[0]},
     "project_activate": _cmd_project_activate,
     "project_create": _cmd_project_create,
     "module_validate": lambda _p: validate_module(),
@@ -907,6 +949,7 @@ def main():
         pre = begin_snapshot() if is_mut else None
         res = HANDLERS[op](payload)
         if is_mut and pre is not None:
+            sync_if_active_project()
             hstat = commit_snapshot(pre, op)
             if isinstance(res, dict):
                 res["_history"] = hstat

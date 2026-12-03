@@ -5,28 +5,49 @@
 
 #include "BlueprintEditorWidget.h"
 
+#include <QApplication>
+#include <QBrush>
 #include <QCheckBox>
+#include <QClipboard>
 #include <QComboBox>
 #include <QDir>
 #include <QFileInfo>
 #include <QFormLayout>
+#include <QFrame>
 #include <QGridLayout>
 #include <QGroupBox>
+#include <QGuiApplication>
 #include <QHBoxLayout>
 #include <QHeaderView>
 #include <QInputDialog>
 #include <QLabel>
 #include <QLineEdit>
 #include <QListWidget>
+#include <QMenu>
 #include <QMessageBox>
 #include <QPixmap>
 #include <QPlainTextEdit>
 #include <QPushButton>
+#include <QScrollArea>
 #include <QSpinBox>
 #include <QSplitter>
+#include <QStandardItem>
+#include <QStandardItemModel>
 #include <QTabWidget>
 #include <QTableWidget>
 #include <QVBoxLayout>
+
+namespace {
+QScrollArea* wrapInScrollArea(QWidget* body, QWidget* parent)
+{
+    auto* scroll = new QScrollArea(parent);
+    scroll->setWidgetResizable(true);
+    scroll->setFrameShape(QFrame::NoFrame);
+    scroll->setMinimumWidth(240);
+    scroll->setWidget(body);
+    return scroll;
+}
+}
 
 BlueprintEditorWidget::BlueprintEditorWidget(CliBridge* bridge, QWidget* parent)
     : QWidget(parent)
@@ -35,6 +56,7 @@ BlueprintEditorWidget::BlueprintEditorWidget(CliBridge* bridge, QWidget* parent)
     auto* rootLay = new QVBoxLayout(this);
     rootLay->setContentsMargins(6, 6, 6, 6);
     m_tabs = new QTabWidget(this);
+    m_tabs->setUsesScrollButtons(true);
     rootLay->addWidget(m_tabs);
 
     // =========================================================================
@@ -46,8 +68,10 @@ BlueprintEditorWidget::BlueprintEditorWidget(CliBridge* bridge, QWidget* parent)
         auto* splitter = new QSplitter(Qt::Horizontal, tab);
 
         auto* leftW = new QWidget(splitter);
+        leftW->setMinimumWidth(145);
         auto* leftLay = new QVBoxLayout(leftW);
         m_creList = new QListWidget(leftW);
+        m_creList->setContextMenuPolicy(Qt::CustomContextMenu);
         auto* creBtnGrid = new QGridLayout();
         auto* newCreBtn = new QPushButton(QStringLiteral("New CRE"), leftW);
         auto* dupCreBtn = new QPushButton(QStringLiteral("Duplicate CRE"), leftW);
@@ -166,15 +190,20 @@ BlueprintEditorWidget::BlueprintEditorWidget(CliBridge* bridge, QWidget* parent)
         ++r;
 
         auto* statBox = new QGroupBox(QStringLiteral("Ability Scores"), rightBox);
-        auto* statLay = new QHBoxLayout(statBox);
-        for (const auto& pair : {qMakePair(QStringLiteral("STR"), m_creStr),
-                                 qMakePair(QStringLiteral("DEX"), m_creDex),
-                                 qMakePair(QStringLiteral("CON"), m_creCon),
-                                 qMakePair(QStringLiteral("INT"), m_creInt),
-                                 qMakePair(QStringLiteral("WIS"), m_creWis),
-                                 qMakePair(QStringLiteral("CHA"), m_creCha)}) {
-            statLay->addWidget(new QLabel(pair.first + QStringLiteral(":"), statBox));
-            statLay->addWidget(pair.second);
+        auto* statLay = new QGridLayout(statBox);
+        const QList<QPair<QString, QSpinBox*>> abils = {
+            qMakePair(QStringLiteral("STR"), m_creStr),
+            qMakePair(QStringLiteral("DEX"), m_creDex),
+            qMakePair(QStringLiteral("CON"), m_creCon),
+            qMakePair(QStringLiteral("INT"), m_creInt),
+            qMakePair(QStringLiteral("WIS"), m_creWis),
+            qMakePair(QStringLiteral("CHA"), m_creCha),
+        };
+        for (int i = 0; i < abils.size(); ++i) {
+            const int sr = i / 3;
+            const int sc = (i % 3) * 2;
+            statLay->addWidget(new QLabel(abils[i].first + QStringLiteral(":"), statBox), sr, sc);
+            statLay->addWidget(abils[i].second, sr, sc + 1);
         }
 
         auto* spLay = new QHBoxLayout();
@@ -194,13 +223,34 @@ BlueprintEditorWidget::BlueprintEditorWidget(CliBridge* bridge, QWidget* parent)
         rightLay->addLayout(formCol, 1);
 
         splitter->addWidget(leftW);
-        splitter->addWidget(rightBox);
+        splitter->addWidget(wrapInScrollArea(rightBox, splitter));
         splitter->setStretchFactor(0, 1);
         splitter->setStretchFactor(1, 3);
         lay->addWidget(splitter);
         m_tabs->addTab(tab, QStringLiteral("Creatures (.CRE)"));
 
         connect(m_creList, &QListWidget::currentRowChanged, this, &BlueprintEditorWidget::onCreSelected);
+        connect(m_creList, &QListWidget::customContextMenuRequested, this, [this](const QPoint& pos) {
+            if (auto* item = m_creList->itemAt(pos)) {
+                m_creList->setCurrentItem(item);
+            }
+            QMenu menu(this);
+            menu.addAction(QStringLiteral("New CRE..."), this, &BlueprintEditorWidget::onNewCre);
+            if (m_creList->currentRow() >= 0) {
+                menu.addAction(QStringLiteral("Duplicate CRE..."), this, &BlueprintEditorWidget::onDupCre);
+                menu.addAction(QStringLiteral("Place in Active Area"), this, &BlueprintEditorWidget::onPlaceCreInArea);
+                menu.addAction(QStringLiteral("Delete CRE"), this, &BlueprintEditorWidget::onDelCre);
+                menu.addSeparator();
+                menu.addAction(QStringLiteral("Save Creature"), this, &BlueprintEditorWidget::onSaveCre);
+            }
+            menu.exec(m_creList->viewport()->mapToGlobal(pos));
+        });
+        for (auto* le : {m_creName, m_creSName, m_creDlg, m_crePort, m_creScrOvr, m_creScrCls, m_creScrGen, m_creAnimId, m_creSpellsEdit}) {
+            connect(le, &QLineEdit::textEdited, this, [this]() { if (!m_loading) m_creDirty = true; });
+        }
+        for (auto* sp : {m_creEa, m_creHp, m_creAc, m_creThac0, m_creLevel, m_creGold, m_creXp, m_creStr, m_creDex, m_creCon, m_creInt, m_creWis, m_creCha}) {
+            connect(sp, QOverload<int>::of(&QSpinBox::valueChanged), this, [this]() { if (!m_loading) m_creDirty = true; });
+        }
         connect(saveCreBtn, &QPushButton::clicked, this, &BlueprintEditorWidget::onSaveCre);
         connect(newCreBtn, &QPushButton::clicked, this, &BlueprintEditorWidget::onNewCre);
         connect(dupCreBtn, &QPushButton::clicked, this, &BlueprintEditorWidget::onDupCre);
@@ -218,8 +268,10 @@ BlueprintEditorWidget::BlueprintEditorWidget(CliBridge* bridge, QWidget* parent)
         auto* splitter = new QSplitter(Qt::Horizontal, tab);
 
         auto* leftW = new QWidget(splitter);
+        leftW->setMinimumWidth(145);
         auto* leftLay = new QVBoxLayout(leftW);
         m_itmList = new QListWidget(leftW);
+        m_itmList->setContextMenuPolicy(Qt::CustomContextMenu);
         auto* itmBtns = new QHBoxLayout();
         auto* newItmBtn = new QPushButton(QStringLiteral("New ITM"), leftW);
         auto* dupItmBtn = new QPushButton(QStringLiteral("Duplicate"), leftW);
@@ -292,7 +344,9 @@ BlueprintEditorWidget::BlueprintEditorWidget(CliBridge* bridge, QWidget* parent)
         form->addWidget(m_itmStack, r, 3);
 
         m_itmEffectsTable = new QTableWidget(0, 7, rightBox);
-        m_itmEffectsTable->setMaximumHeight(130);
+        m_itmEffectsTable->setMinimumHeight(95);
+        m_itmEffectsTable->setMaximumHeight(140);
+        m_itmEffectsTable->setContextMenuPolicy(Qt::CustomContextMenu);
         m_itmEffectsTable->setHorizontalHeaderLabels({QStringLiteral("Opcode"), QStringLiteral("Target"), QStringLiteral("Param1"), QStringLiteral("Param2"), QStringLiteral("Timing"), QStringLiteral("Duration"), QStringLiteral("ResRef")});
         m_itmEffectsTable->horizontalHeader()->setSectionResizeMode(QHeaderView::Stretch);
         auto* itmFxBtns = new QHBoxLayout();
@@ -316,23 +370,58 @@ BlueprintEditorWidget::BlueprintEditorWidget(CliBridge* bridge, QWidget* parent)
             m_itmEffectsTable->insertRow(row);
             const QStringList defs = {QStringLiteral("0"), QStringLiteral("1"), QStringLiteral("1"), QStringLiteral("0"), QStringLiteral("2"), QStringLiteral("0"), QString()};
             for (int c = 0; c < 7; ++c) m_itmEffectsTable->setItem(row, c, new QTableWidgetItem(defs[c]));
+            m_itmDirty = true;
         });
         connect(remItmFx, &QPushButton::clicked, this, [this]() {
             const int row = m_itmEffectsTable->currentRow();
-            if (row >= 0) m_itmEffectsTable->removeRow(row);
+            if (row >= 0) {
+                m_itmEffectsTable->removeRow(row);
+                m_itmDirty = true;
+            }
+        });
+        connect(m_itmEffectsTable, &QTableWidget::customContextMenuRequested, this, [this, addItmFx, remItmFx](const QPoint& pos) {
+            QMenu menu(this);
+            menu.addAction(QStringLiteral("+ Add Effect Row"), addItmFx, &QPushButton::click);
+            if (m_itmEffectsTable->itemAt(pos)) {
+                m_itmEffectsTable->setCurrentItem(m_itmEffectsTable->itemAt(pos));
+                menu.addAction(QStringLiteral("- Remove Effect Row"), remItmFx, &QPushButton::click);
+            }
+            menu.addSeparator();
+            menu.addAction(QStringLiteral("Save Item Blueprint"), this, &BlueprintEditorWidget::onSaveItm);
+            menu.exec(m_itmEffectsTable->viewport()->mapToGlobal(pos));
         });
 
         rightLay->addLayout(iconCol);
         rightLay->addLayout(formCol, 1);
 
         splitter->addWidget(leftW);
-        splitter->addWidget(rightBox);
+        splitter->addWidget(wrapInScrollArea(rightBox, splitter));
         splitter->setStretchFactor(0, 1);
         splitter->setStretchFactor(1, 3);
         lay->addWidget(splitter);
         m_tabs->addTab(tab, QStringLiteral("Items (.ITM)"));
 
         connect(m_itmList, &QListWidget::currentRowChanged, this, &BlueprintEditorWidget::onItmSelected);
+        connect(m_itmList, &QListWidget::customContextMenuRequested, this, [this](const QPoint& pos) {
+            if (auto* item = m_itmList->itemAt(pos)) m_itmList->setCurrentItem(item);
+            QMenu menu(this);
+            menu.addAction(QStringLiteral("New ITM..."), this, &BlueprintEditorWidget::onNewItm);
+            if (m_itmList->currentRow() >= 0) {
+                menu.addAction(QStringLiteral("Duplicate ITM..."), this, &BlueprintEditorWidget::onDupItm);
+                menu.addAction(QStringLiteral("Delete ITM"), this, &BlueprintEditorWidget::onDelItm);
+                menu.addSeparator();
+                menu.addAction(QStringLiteral("Save Item Blueprint"), this, &BlueprintEditorWidget::onSaveItm);
+            }
+            menu.exec(m_itmList->viewport()->mapToGlobal(pos));
+        });
+        for (auto* le : {m_itmName, m_itmUnidName, m_itmIcon}) {
+            connect(le, &QLineEdit::textEdited, this, [this]() { if (!m_loading) m_itmDirty = true; });
+        }
+        connect(m_itmDesc, &QPlainTextEdit::textChanged, this, [this]() { if (!m_loading) m_itmDirty = true; });
+        for (auto* sp : {m_itmType, m_itmPrice, m_itmWeight, m_itmMinStr, m_itmLore, m_itmEnch, m_itmStack}) {
+            connect(sp, QOverload<int>::of(&QSpinBox::valueChanged), this, [this]() { if (!m_loading) m_itmDirty = true; });
+        }
+        connect(m_itmEffectsTable, &QTableWidget::cellChanged, this, [this]() { if (!m_loading) m_itmDirty = true; });
         connect(saveItmBtn, &QPushButton::clicked, this, &BlueprintEditorWidget::onSaveItm);
         connect(newItmBtn, &QPushButton::clicked, this, &BlueprintEditorWidget::onNewItm);
         connect(dupItmBtn, &QPushButton::clicked, this, &BlueprintEditorWidget::onDupItm);
@@ -348,8 +437,10 @@ BlueprintEditorWidget::BlueprintEditorWidget(CliBridge* bridge, QWidget* parent)
         auto* splitter = new QSplitter(Qt::Horizontal, tab);
 
         auto* leftW = new QWidget(splitter);
+        leftW->setMinimumWidth(145);
         auto* leftLay = new QVBoxLayout(leftW);
         m_splList = new QListWidget(leftW);
+        m_splList->setContextMenuPolicy(Qt::CustomContextMenu);
         auto* splBtns = new QHBoxLayout();
         auto* newSplBtn = new QPushButton(QStringLiteral("New SPL"), leftW);
         auto* delSplBtn = new QPushButton(QStringLiteral("Delete SPL"), leftW);
@@ -418,7 +509,9 @@ BlueprintEditorWidget::BlueprintEditorWidget(CliBridge* bridge, QWidget* parent)
         form->addWidget(m_splParam1, r, 3);
 
         m_splEffectsTable = new QTableWidget(0, 7, rightBox);
-        m_splEffectsTable->setMaximumHeight(130);
+        m_splEffectsTable->setMinimumHeight(95);
+        m_splEffectsTable->setMaximumHeight(140);
+        m_splEffectsTable->setContextMenuPolicy(Qt::CustomContextMenu);
         m_splEffectsTable->setHorizontalHeaderLabels({QStringLiteral("Opcode"), QStringLiteral("Target"), QStringLiteral("Param1"), QStringLiteral("Param2"), QStringLiteral("Timing"), QStringLiteral("Duration"), QStringLiteral("ResRef")});
         m_splEffectsTable->horizontalHeader()->setSectionResizeMode(QHeaderView::Stretch);
         auto* splFxBtns = new QHBoxLayout();
@@ -442,22 +535,85 @@ BlueprintEditorWidget::BlueprintEditorWidget(CliBridge* bridge, QWidget* parent)
             m_splEffectsTable->insertRow(row);
             const QStringList defs = {QStringLiteral("17"), QStringLiteral("2"), QStringLiteral("10"), QStringLiteral("0"), QStringLiteral("1"), QStringLiteral("0"), QString()};
             for (int c = 0; c < 7; ++c) m_splEffectsTable->setItem(row, c, new QTableWidgetItem(defs[c]));
+            m_splDirty = true;
         });
         connect(remSplFx, &QPushButton::clicked, this, [this]() {
             const int row = m_splEffectsTable->currentRow();
-            if (row >= 0) m_splEffectsTable->removeRow(row);
+            if (row >= 0) {
+                m_splEffectsTable->removeRow(row);
+                m_splDirty = true;
+            }
+        });
+        connect(m_splEffectsTable, &QTableWidget::customContextMenuRequested, this, [this, addSplFx, remSplFx](const QPoint& pos) {
+            QMenu menu(this);
+            menu.addAction(QStringLiteral("+ Add Effect Row"), addSplFx, &QPushButton::click);
+            if (m_splEffectsTable->itemAt(pos)) {
+                m_splEffectsTable->setCurrentItem(m_splEffectsTable->itemAt(pos));
+                menu.addAction(QStringLiteral("- Remove Effect Row"), remSplFx, &QPushButton::click);
+            }
+            menu.addSeparator();
+            menu.addAction(QStringLiteral("Save Spell Blueprint"), this, &BlueprintEditorWidget::onSaveSpl);
+            menu.exec(m_splEffectsTable->viewport()->mapToGlobal(pos));
         });
 
         rightLay->addLayout(iconCol);
         rightLay->addLayout(formCol, 1);
         splitter->addWidget(leftW);
-        splitter->addWidget(rightBox);
+        splitter->addWidget(wrapInScrollArea(rightBox, splitter));
         splitter->setStretchFactor(0, 1);
         splitter->setStretchFactor(1, 3);
         lay->addWidget(splitter);
         m_tabs->addTab(tab, QStringLiteral("Spells (.SPL)"));
 
         connect(m_splList, &QListWidget::currentRowChanged, this, &BlueprintEditorWidget::onSplSelected);
+        connect(m_splList, &QListWidget::customContextMenuRequested, this, [this](const QPoint& pos) {
+            if (auto* item = m_splList->itemAt(pos)) m_splList->setCurrentItem(item);
+            QMenu menu(this);
+            menu.addAction(QStringLiteral("New SPL..."), this, &BlueprintEditorWidget::onNewSpl);
+            if (m_splList->currentRow() >= 0) {
+                menu.addAction(QStringLiteral("Delete SPL"), this, &BlueprintEditorWidget::onDelSpl);
+                menu.addSeparator();
+                menu.addAction(QStringLiteral("Save Spell Blueprint"), this, &BlueprintEditorWidget::onSaveSpl);
+            }
+            menu.exec(m_splList->viewport()->mapToGlobal(pos));
+        });
+        // Keep primary opcode/param1 spinboxes and row 0 of effects table synchronized
+        connect(m_splOpcode, QOverload<int>::of(&QSpinBox::valueChanged), this, [this](int val) {
+            if (m_loading) return;
+            m_splDirty = true;
+            if (m_splEffectsTable->rowCount() > 0) {
+                m_loading = true;
+                m_splEffectsTable->setItem(0, 0, new QTableWidgetItem(QString::number(val)));
+                m_loading = false;
+            }
+        });
+        connect(m_splParam1, QOverload<int>::of(&QSpinBox::valueChanged), this, [this](int val) {
+            if (m_loading) return;
+            m_splDirty = true;
+            if (m_splEffectsTable->rowCount() > 0) {
+                m_loading = true;
+                m_splEffectsTable->setItem(0, 2, new QTableWidgetItem(QString::number(val)));
+                m_loading = false;
+            }
+        });
+        connect(m_splEffectsTable, &QTableWidget::cellChanged, this, [this](int r, int c) {
+            if (m_loading) return;
+            m_splDirty = true;
+            if (r == 0 && (c == 0 || c == 2) && m_splEffectsTable->item(0, c)) {
+                m_loading = true;
+                if (c == 0) m_splOpcode->setValue(m_splEffectsTable->item(0, 0)->text().toInt());
+                else m_splParam1->setValue(m_splEffectsTable->item(0, 2)->text().toInt());
+                m_loading = false;
+            }
+        });
+        for (auto* le : {m_splName, m_splIcon}) {
+            connect(le, &QLineEdit::textEdited, this, [this]() { if (!m_loading) m_splDirty = true; });
+        }
+        connect(m_splDesc, &QPlainTextEdit::textChanged, this, [this]() { if (!m_loading) m_splDirty = true; });
+        connect(m_splType, QOverload<int>::of(&QComboBox::currentIndexChanged), this, [this]() { if (!m_loading) m_splDirty = true; });
+        for (auto* sp : {m_splLevel, m_splTarget, m_splRange, m_splCastTime}) {
+            connect(sp, QOverload<int>::of(&QSpinBox::valueChanged), this, [this]() { if (!m_loading) m_splDirty = true; });
+        }
         connect(saveSplBtn, &QPushButton::clicked, this, &BlueprintEditorWidget::onSaveSpl);
         connect(newSplBtn, &QPushButton::clicked, this, &BlueprintEditorWidget::onNewSpl);
         connect(delSplBtn, &QPushButton::clicked, this, &BlueprintEditorWidget::onDelSpl);
@@ -472,8 +628,10 @@ BlueprintEditorWidget::BlueprintEditorWidget(CliBridge* bridge, QWidget* parent)
         auto* splitter = new QSplitter(Qt::Horizontal, tab);
 
         auto* leftW = new QWidget(splitter);
+        leftW->setMinimumWidth(145);
         auto* leftLay = new QVBoxLayout(leftW);
         m_stoList = new QListWidget(leftW);
+        m_stoList->setContextMenuPolicy(Qt::CustomContextMenu);
         auto* stoBtns = new QHBoxLayout();
         auto* newStoBtn = new QPushButton(QStringLiteral("New STO"), leftW);
         auto* delStoBtn = new QPushButton(QStringLiteral("Delete STO"), leftW);
@@ -524,6 +682,8 @@ BlueprintEditorWidget::BlueprintEditorWidget(CliBridge* bridge, QWidget* parent)
         rightLay->addLayout(stockHdr);
 
         m_stoStockTable = new QTableWidget(0, 3, rightBox);
+        m_stoStockTable->setMinimumHeight(110);
+        m_stoStockTable->setContextMenuPolicy(Qt::CustomContextMenu);
         m_stoStockTable->setHorizontalHeaderLabels({QStringLiteral("Item ResRef"), QStringLiteral("Stock Qty"), QStringLiteral("Infinite Stock")});
         m_stoStockTable->horizontalHeader()->setSectionResizeMode(0, QHeaderView::Stretch);
         rightLay->addWidget(m_stoStockTable, 1);
@@ -532,13 +692,41 @@ BlueprintEditorWidget::BlueprintEditorWidget(CliBridge* bridge, QWidget* parent)
         rightLay->addWidget(saveStoBtn);
 
         splitter->addWidget(leftW);
-        splitter->addWidget(rightBox);
+        splitter->addWidget(wrapInScrollArea(rightBox, splitter));
         splitter->setStretchFactor(0, 1);
         splitter->setStretchFactor(1, 3);
         lay->addWidget(splitter);
         m_tabs->addTab(tab, QStringLiteral("Stores (.STO)"));
 
         connect(m_stoList, &QListWidget::currentRowChanged, this, &BlueprintEditorWidget::onStoSelected);
+        connect(m_stoList, &QListWidget::customContextMenuRequested, this, [this](const QPoint& pos) {
+            if (auto* item = m_stoList->itemAt(pos)) m_stoList->setCurrentItem(item);
+            QMenu menu(this);
+            menu.addAction(QStringLiteral("New STO..."), this, &BlueprintEditorWidget::onNewSto);
+            if (m_stoList->currentRow() >= 0) {
+                menu.addAction(QStringLiteral("Delete STO"), this, &BlueprintEditorWidget::onDelSto);
+                menu.addSeparator();
+                menu.addAction(QStringLiteral("Save Store"), this, &BlueprintEditorWidget::onSaveSto);
+            }
+            menu.exec(m_stoList->viewport()->mapToGlobal(pos));
+        });
+        connect(m_stoStockTable, &QTableWidget::customContextMenuRequested, this, [this](const QPoint& pos) {
+            QMenu menu(this);
+            menu.addAction(QStringLiteral("+ Add Stock Item"), this, &BlueprintEditorWidget::onAddStoreStockRow);
+            if (m_stoStockTable->itemAt(pos)) {
+                m_stoStockTable->setCurrentItem(m_stoStockTable->itemAt(pos));
+                menu.addAction(QStringLiteral("- Remove Stock Item"), this, &BlueprintEditorWidget::onRemoveStoreStockRow);
+            }
+            menu.addSeparator();
+            menu.addAction(QStringLiteral("Save Store"), this, &BlueprintEditorWidget::onSaveSto);
+            menu.exec(m_stoStockTable->viewport()->mapToGlobal(pos));
+        });
+        connect(m_stoName, &QLineEdit::textEdited, this, [this]() { if (!m_loading) m_stoDirty = true; });
+        connect(m_stoType, QOverload<int>::of(&QComboBox::currentIndexChanged), this, [this]() { if (!m_loading) m_stoDirty = true; });
+        for (auto* sp : {m_stoSellMarkup, m_stoBuyMarkup, m_stoLore, m_stoIdPrice}) {
+            connect(sp, QOverload<int>::of(&QSpinBox::valueChanged), this, [this]() { if (!m_loading) m_stoDirty = true; });
+        }
+        connect(m_stoStockTable, &QTableWidget::cellChanged, this, [this]() { if (!m_loading) m_stoDirty = true; });
         connect(addStockBtn, &QPushButton::clicked, this, &BlueprintEditorWidget::onAddStoreStockRow);
         connect(remStockBtn, &QPushButton::clicked, this, &BlueprintEditorWidget::onRemoveStoreStockRow);
         connect(saveStoBtn, &QPushButton::clicked, this, &BlueprintEditorWidget::onSaveSto);
@@ -555,6 +743,7 @@ BlueprintEditorWidget::BlueprintEditorWidget(CliBridge* bridge, QWidget* parent)
         auto* splitter = new QSplitter(Qt::Horizontal, tab);
 
         auto* leftW = new QWidget(splitter);
+        leftW->setMinimumWidth(145);
         auto* leftLay = new QVBoxLayout(leftW);
         m_wmpList = new QListWidget(leftW);
         leftLay->addWidget(new QLabel(QStringLiteral("Worldmap Area Nodes (worldmap.wmp):"), leftW));
@@ -580,13 +769,19 @@ BlueprintEditorWidget::BlueprintEditorWidget(CliBridge* bridge, QWidget* parent)
         form->addRow(saveWmpBtn);
 
         splitter->addWidget(leftW);
-        splitter->addWidget(rightBox);
+        splitter->addWidget(wrapInScrollArea(rightBox, splitter));
         splitter->setStretchFactor(0, 1);
         splitter->setStretchFactor(1, 2);
         lay->addWidget(splitter);
         m_tabs->addTab(tab, QStringLiteral("Worldmap (.WMP)"));
 
         connect(m_wmpList, &QListWidget::currentRowChanged, this, &BlueprintEditorWidget::onWmpNodeSelected);
+        for (auto* le : {m_wmpResRef, m_wmpLongName, m_wmpCaption}) {
+            connect(le, &QLineEdit::textEdited, this, [this]() { if (!m_loading) m_wmpDirty = true; });
+        }
+        for (auto* sp : {m_wmpX, m_wmpY}) {
+            connect(sp, QOverload<int>::of(&QSpinBox::valueChanged), this, [this]() { if (!m_loading) m_wmpDirty = true; });
+        }
         connect(saveWmpBtn, &QPushButton::clicked, this, &BlueprintEditorWidget::onSaveWmpNode);
     }
 
@@ -602,12 +797,14 @@ BlueprintEditorWidget::BlueprintEditorWidget(CliBridge* bridge, QWidget* parent)
         auto* tblBox = new QGroupBox(QStringLiteral("2DA / IDS Rules Spreadsheet"), split);
         auto* tblLay = new QVBoxLayout(tblBox);
         auto* bar = new QHBoxLayout();
-        bar->addWidget(new QLabel(QStringLiteral("Table File:"), tblBox));
+        bar->addWidget(new QLabel(QStringLiteral("Table:"), tblBox));
         m_tblCombo = new QComboBox(tblBox);
-        m_tblCombo->setMinimumWidth(220);
-        auto* addRowBtn = new QPushButton(QStringLiteral("+ Add Row"), tblBox);
-        auto* remRowBtn = new QPushButton(QStringLiteral("- Delete Row"), tblBox);
-        auto* saveTblBtn = new QPushButton(QStringLiteral("Save Table && Rebuild Index"), tblBox);
+        m_tblCombo->setMinimumWidth(145);
+        m_tblCombo->setMaximumWidth(260);
+        m_tblCombo->setMaxVisibleItems(24);
+        auto* addRowBtn = new QPushButton(QStringLiteral("+ Row"), tblBox);
+        auto* remRowBtn = new QPushButton(QStringLiteral("- Row"), tblBox);
+        auto* saveTblBtn = new QPushButton(QStringLiteral("Save Table"), tblBox);
         bar->addWidget(m_tblCombo);
         bar->addWidget(addRowBtn);
         bar->addWidget(remRowBtn);
@@ -616,6 +813,7 @@ BlueprintEditorWidget::BlueprintEditorWidget(CliBridge* bridge, QWidget* parent)
         tblLay->addLayout(bar);
 
         m_tblGrid = new QTableWidget(tblBox);
+        m_tblGrid->setContextMenuPolicy(Qt::CustomContextMenu);
         tblLay->addWidget(m_tblGrid, 1);
 
         auto* tlkBox = new QGroupBox(QStringLiteral("dialog.tlk String Table Editor"), split);
@@ -633,12 +831,13 @@ BlueprintEditorWidget::BlueprintEditorWidget(CliBridge* bridge, QWidget* parent)
         m_tlkTable->horizontalHeader()->setSectionResizeMode(1, QHeaderView::Stretch);
         m_tlkTable->setSelectionBehavior(QAbstractItemView::SelectRows);
         m_tlkTable->setEditTriggers(QAbstractItemView::NoEditTriggers);
+        m_tlkTable->setContextMenuPolicy(Qt::CustomContextMenu);
         tlkLay->addWidget(m_tlkTable, 1);
 
         auto* editRow = new QHBoxLayout();
         m_tlkEdit = new QLineEdit(tlkBox);
         m_tlkEdit->setPlaceholderText(QStringLiteral("Select a TLK row above to edit..."));
-        auto* tlkSaveBtn = new QPushButton(QStringLiteral("Update Selected StrRef"), tlkBox);
+        auto* tlkSaveBtn = new QPushButton(QStringLiteral("Update StrRef"), tlkBox);
         editRow->addWidget(m_tlkEdit, 1);
         editRow->addWidget(tlkSaveBtn);
         tlkLay->addLayout(editRow);
@@ -658,7 +857,42 @@ BlueprintEditorWidget::BlueprintEditorWidget(CliBridge* bridge, QWidget* parent)
 
         m_tabs->addTab(tab, QStringLiteral("Tables (.2DA/.IDS) && TLK"));
 
-        connect(m_tblCombo, &QComboBox::currentTextChanged, this, &BlueprintEditorWidget::onTableSelected);
+        connect(m_tblCombo, QOverload<int>::of(&QComboBox::currentIndexChanged), this, [this](int idx) {
+            if (idx < 0) return;
+            const QString nm = m_tblCombo->itemData(idx, Qt::UserRole).toString();
+            if (!nm.isEmpty()) {
+                if (m_tblDirty && !m_tblPath.isEmpty()) {
+                    onSaveTable();
+                }
+                onTableSelected(nm);
+            }
+        });
+        connect(m_tblGrid, &QTableWidget::cellChanged, this, [this]() { if (!m_loading) m_tblDirty = true; });
+        connect(m_tblGrid, &QTableWidget::customContextMenuRequested, this, [this](const QPoint& pos) {
+            QMenu menu(this);
+            menu.addAction(QStringLiteral("+ Add Table Row"), this, &BlueprintEditorWidget::onAddTableRow);
+            if (m_tblGrid->itemAt(pos)) {
+                m_tblGrid->setCurrentItem(m_tblGrid->itemAt(pos));
+                menu.addAction(QStringLiteral("- Delete Selected Row"), this, &BlueprintEditorWidget::onRemoveTableRow);
+            }
+            menu.addSeparator();
+            menu.addAction(QStringLiteral("Save Table && Rebuild Index"), this, &BlueprintEditorWidget::onSaveTable);
+            menu.exec(m_tblGrid->viewport()->mapToGlobal(pos));
+        });
+        connect(m_tlkTable, &QTableWidget::customContextMenuRequested, this, [this](const QPoint& pos) {
+            auto* item = m_tlkTable->itemAt(pos);
+            if (!item) return;
+            m_tlkTable->setCurrentCell(item->row(), 0);
+            QMenu menu(this);
+            menu.addAction(QStringLiteral("Copy String Text"), this, [this, item]() {
+                if (auto* t = m_tlkTable->item(item->row(), 1)) {
+                    if (auto* cb = QGuiApplication::clipboard()) cb->setText(t->text());
+                }
+            });
+            menu.addAction(QStringLiteral("Edit Selected StrRef"), m_tlkEdit, QOverload<>::of(&QLineEdit::setFocus));
+            menu.exec(m_tlkTable->viewport()->mapToGlobal(pos));
+        });
+        connect(m_tlkEdit, &QLineEdit::textEdited, this, [this]() { if (!m_loading) m_tlkDirty = true; });
         connect(addRowBtn, &QPushButton::clicked, this, &BlueprintEditorWidget::onAddTableRow);
         connect(remRowBtn, &QPushButton::clicked, this, &BlueprintEditorWidget::onRemoveTableRow);
         connect(saveTblBtn, &QPushButton::clicked, this, &BlueprintEditorWidget::onSaveTable);
@@ -668,6 +902,67 @@ BlueprintEditorWidget::BlueprintEditorWidget(CliBridge* bridge, QWidget* parent)
         connect(tlkSaveBtn, &QPushButton::clicked, this, &BlueprintEditorWidget::onSaveTlkEntry);
         connect(tlkAddBtn, &QPushButton::clicked, this, &BlueprintEditorWidget::onAppendTlkEntry);
     }
+}
+
+void BlueprintEditorWidget::commitTableEditor(QTableWidget* table)
+{
+    if (!table) return;
+    if (QWidget* fw = QApplication::focusWidget()) {
+        if (table->isAncestorOf(fw)) {
+            fw->clearFocus();
+        }
+    }
+}
+
+QJsonArray BlueprintEditorWidget::collectEffectsTable(QTableWidget* table) const
+{
+    QJsonArray fxArr;
+    for (int r = 0; r < table->rowCount(); ++r) {
+        auto num = [&](int c, int def = 0) {
+            return table->item(r, c) ? table->item(r, c)->text().toInt() : def;
+        };
+        const QString rr = table->item(r, 6) ? table->item(r, 6)->text().trimmed().toUpper() : QString();
+        fxArr.append(QJsonObject{
+            {QStringLiteral("opcode"), num(0, 0)},
+            {QStringLiteral("target"), num(1, 1)},
+            {QStringLiteral("param1"), num(2, 0)},
+            {QStringLiteral("param2"), num(3, 0)},
+            {QStringLiteral("timing"), num(4, 2)},
+            {QStringLiteral("duration"), num(5, 0)},
+            {QStringLiteral("prob1"), 100},
+            {QStringLiteral("resref"), rr},
+        });
+    }
+    return fxArr;
+}
+
+bool BlueprintEditorWidget::hasUnsavedChanges() const
+{
+    return m_creDirty || m_itmDirty || m_splDirty || m_stoDirty || m_wmpDirty || m_tblDirty || m_tlkDirty;
+}
+
+bool BlueprintEditorWidget::saveIfDirty()
+{
+    if (!hasUnsavedChanges()) {
+        return true;
+    }
+    const int savedTab = m_tabs->currentIndex();
+    m_suppressRefresh = true;
+    if (m_creDirty) onSaveCre();
+    if (m_itmDirty) onSaveItm();
+    if (m_splDirty) onSaveSpl();
+    if (m_stoDirty) onSaveSto();
+    if (m_wmpDirty) onSaveWmpNode();
+    if (m_tblDirty) onSaveTable();
+    if (m_tlkDirty && m_selectedStrRef >= 0) onSaveTlkEntry();
+    m_suppressRefresh = false;
+
+    if (!hasUnsavedChanges()) {
+        refreshAll();
+        m_tabs->setCurrentIndex(savedTab);
+        return true;
+    }
+    return false;
 }
 
 void BlueprintEditorWidget::setActiveArea(const QString& areaFile)
@@ -781,20 +1076,45 @@ void BlueprintEditorWidget::refreshAll()
         m_wmpList->setCurrentRow(0);
     }
 
-    // Tables
-    const QString prevTbl = m_tblCombo->currentText();
+    // Tables (categorized .2DA Rules vs .IDS Symbol Tables)
+    const QString prevTbl = m_tblCombo->currentData(Qt::UserRole).toString();
     m_tblCombo->blockSignals(true);
-    m_tblCombo->clear();
+    auto* tblModel = new QStandardItemModel(m_tblCombo);
+    QStringList t2da, tids;
     for (const auto& v : res[QStringLiteral("tables")].toArray()) {
-        m_tblCombo->addItem(v.toString());
+        const QString tn = v.toString();
+        if (tn.endsWith(QStringLiteral(".ids"), Qt::CaseInsensitive)) tids << tn;
+        else t2da << tn;
     }
-    int tidx = prevTbl.isEmpty() ? -1 : m_tblCombo->findText(prevTbl, Qt::MatchFixedString);
-    if (tidx >= 0) {
-        m_tblCombo->setCurrentIndex(tidx);
-    }
+    int tidx = -1;
+    int firstValidTbl = -1;
+    auto addTblSection = [&](const QString& hdrText, const QStringList& names) {
+        if (names.isEmpty()) return;
+        auto* hdr = new QStandardItem(QStringLiteral("── %1 ──").arg(hdrText));
+        hdr->setFlags(Qt::NoItemFlags);
+        QFont bf = hdr->font();
+        bf.setBold(true);
+        hdr->setFont(bf);
+        hdr->setForeground(QBrush(QColor(143, 182, 232)));
+        hdr->setBackground(QBrush(QColor(34, 41, 52)));
+        tblModel->appendRow(hdr);
+        for (const QString& n : names) {
+            auto* it = new QStandardItem(QStringLiteral("  %1").arg(n));
+            it->setData(n, Qt::UserRole);
+            tblModel->appendRow(it);
+            const int r = tblModel->rowCount() - 1;
+            if (firstValidTbl < 0) firstValidTbl = r;
+            if (!prevTbl.isEmpty() && n.compare(prevTbl, Qt::CaseInsensitive) == 0) tidx = r;
+        }
+    };
+    addTblSection(QStringLiteral("Rules Tables (.2DA)"), t2da);
+    addTblSection(QStringLiteral("Symbol Tables (.IDS)"), tids);
+    m_tblCombo->setModel(tblModel);
+    if (tidx < 0) tidx = firstValidTbl;
+    if (tidx >= 0) m_tblCombo->setCurrentIndex(tidx);
     m_tblCombo->blockSignals(false);
-    if (m_tblCombo->count() > 0) {
-        onTableSelected(m_tblCombo->currentText());
+    if (tidx >= 0) {
+        onTableSelected(m_tblCombo->itemData(tidx, Qt::UserRole).toString());
     }
 
     onRefreshTlk();
@@ -848,7 +1168,7 @@ void BlueprintEditorWidget::selectResource(const QString& category, const QStrin
         onRefreshTlk();
     } else {
         m_tabs->setCurrentIndex(5);
-        int idx = m_tblCombo->findText(filename, Qt::MatchFixedString);
+        int idx = m_tblCombo->findData(filename, Qt::UserRole, Qt::MatchFixedString);
         if (idx >= 0) {
             m_tblCombo->setCurrentIndex(idx);
         }
@@ -864,6 +1184,7 @@ void BlueprintEditorWidget::onCreSelected(int row)
     if (row < 0 || row >= m_cres.size()) {
         return;
     }
+    m_loading = true;
     const QJsonObject c = m_cres[row].toObject();
     m_creName->setText(c[QStringLiteral("long_name")].toString());
     m_creSName->setText(c[QStringLiteral("script_name")].toString());
@@ -899,6 +1220,8 @@ void BlueprintEditorWidget::onCreSelected(int row)
     }
     m_creSpellsEdit->setText(spNames.join(QStringLiteral(", ")));
     loadOverridePreview(m_crePortrait, port, QStringLiteral("No Portrait\n(%1)").arg(port));
+    m_creDirty = false;
+    m_loading = false;
 }
 
 void BlueprintEditorWidget::onSaveCre()
@@ -948,8 +1271,11 @@ void BlueprintEditorWidget::onSaveCre()
         emit statusMessage(err, true);
         return;
     }
-    refreshAll();
-    selectResource(QStringLiteral("cre"), file);
+    m_creDirty = false;
+    if (!m_suppressRefresh) {
+        refreshAll();
+        selectResource(QStringLiteral("cre"), file);
+    }
     emit statusMessage(QStringLiteral("Saved creature blueprint %1").arg(file));
 }
 
@@ -1077,6 +1403,7 @@ void BlueprintEditorWidget::onItmSelected(int row)
     if (row < 0 || row >= m_itms.size()) {
         return;
     }
+    m_loading = true;
     const QJsonObject it = m_itms[row].toObject();
     m_itmName->setText(it[QStringLiteral("name")].toString());
     m_itmUnidName->setText(it[QStringLiteral("unid_name")].toString());
@@ -1103,6 +1430,8 @@ void BlueprintEditorWidget::onItmSelected(int row)
         m_itmEffectsTable->setItem(i, 6, new QTableWidgetItem(f[QStringLiteral("resref")].toString()));
     }
     loadOverridePreview(m_itmIconPrev, icon, icon.isEmpty() ? QStringLiteral("Icon") : icon);
+    m_itmDirty = false;
+    m_loading = false;
 }
 
 void BlueprintEditorWidget::onSaveItm()
@@ -1111,22 +1440,9 @@ void BlueprintEditorWidget::onSaveItm()
     if (row < 0 || row >= m_itms.size()) {
         return;
     }
+    commitTableEditor(m_itmEffectsTable);
     const QString file = m_itms[row].toObject()[QStringLiteral("file")].toString();
-    QJsonArray fxArr;
-    for (int r = 0; r < m_itmEffectsTable->rowCount(); ++r) {
-        auto num = [&](int c, int def = 0) { return m_itmEffectsTable->item(r, c) ? m_itmEffectsTable->item(r, c)->text().toInt() : def; };
-        const QString rr = m_itmEffectsTable->item(r, 6) ? m_itmEffectsTable->item(r, 6)->text().trimmed().toUpper() : QString();
-        fxArr.append(QJsonObject{
-            {QStringLiteral("opcode"), num(0, 0)},
-            {QStringLiteral("target"), num(1, 1)},
-            {QStringLiteral("param1"), num(2, 0)},
-            {QStringLiteral("param2"), num(3, 0)},
-            {QStringLiteral("timing"), num(4, 2)},
-            {QStringLiteral("duration"), num(5, 0)},
-            {QStringLiteral("prob1"), 100},
-            {QStringLiteral("resref"), rr},
-        });
-    }
+    const QJsonArray fxArr = collectEffectsTable(m_itmEffectsTable);
     QString err;
     m_bridge->call(
         QStringLiteral("itm_save"),
@@ -1148,8 +1464,11 @@ void BlueprintEditorWidget::onSaveItm()
         emit statusMessage(err, true);
         return;
     }
-    refreshAll();
-    selectResource(QStringLiteral("itm"), file);
+    m_itmDirty = false;
+    if (!m_suppressRefresh) {
+        refreshAll();
+        selectResource(QStringLiteral("itm"), file);
+    }
     emit statusMessage(QStringLiteral("Saved item %1").arg(file));
 }
 
@@ -1205,6 +1524,7 @@ void BlueprintEditorWidget::onDupItm()
         return;
     }
     const QString dstFile = dst.trimmed().toLower() + QStringLiteral(".itm");
+    const QJsonArray fxArr = collectEffectsTable(m_itmEffectsTable);
     m_bridge->call(
         QStringLiteral("itm_save"),
         {{QStringLiteral("file"), dstFile},
@@ -1218,7 +1538,8 @@ void BlueprintEditorWidget::onDupItm()
          {QStringLiteral("min_str"), m_itmMinStr->value()},
          {QStringLiteral("lore"), m_itmLore->value()},
          {QStringLiteral("enchantment"), m_itmEnch->value()},
-         {QStringLiteral("max_stack"), m_itmStack->value()}},
+         {QStringLiteral("max_stack"), m_itmStack->value()},
+         {QStringLiteral("effects"), fxArr}},
         &err);
     refreshAll();
     selectResource(QStringLiteral("itm"), dstFile);
@@ -1254,6 +1575,7 @@ void BlueprintEditorWidget::onSplSelected(int row)
     if (row < 0 || row >= m_spls.size()) {
         return;
     }
+    m_loading = true;
     const QJsonObject sp = m_spls[row].toObject();
     m_splName->setText(sp[QStringLiteral("name")].toString());
     m_splDesc->setPlainText(sp[QStringLiteral("desc")].toString());
@@ -1282,6 +1604,8 @@ void BlueprintEditorWidget::onSplSelected(int row)
         m_splEffectsTable->setItem(i, 6, new QTableWidgetItem(f[QStringLiteral("resref")].toString()));
     }
     loadOverridePreview(m_splIconPrev, icon, icon.isEmpty() ? QStringLiteral("Icon") : icon);
+    m_splDirty = false;
+    m_loading = false;
 }
 
 void BlueprintEditorWidget::onSaveSpl()
@@ -1290,22 +1614,9 @@ void BlueprintEditorWidget::onSaveSpl()
     if (row < 0 || row >= m_spls.size()) {
         return;
     }
+    commitTableEditor(m_splEffectsTable);
     const QString file = m_spls[row].toObject()[QStringLiteral("file")].toString();
-    QJsonArray fxArr;
-    for (int r = 0; r < m_splEffectsTable->rowCount(); ++r) {
-        auto num = [&](int c, int def = 0) { return m_splEffectsTable->item(r, c) ? m_splEffectsTable->item(r, c)->text().toInt() : def; };
-        const QString rr = m_splEffectsTable->item(r, 6) ? m_splEffectsTable->item(r, 6)->text().trimmed().toUpper() : QString();
-        fxArr.append(QJsonObject{
-            {QStringLiteral("opcode"), num(0, 17)},
-            {QStringLiteral("target"), num(1, 2)},
-            {QStringLiteral("param1"), num(2, 10)},
-            {QStringLiteral("param2"), num(3, 0)},
-            {QStringLiteral("timing"), num(4, 1)},
-            {QStringLiteral("duration"), num(5, 0)},
-            {QStringLiteral("prob1"), 100},
-            {QStringLiteral("resref"), rr},
-        });
-    }
+    QJsonArray fxArr = collectEffectsTable(m_splEffectsTable);
     if (fxArr.isEmpty()) {
         fxArr.append(QJsonObject{
             {QStringLiteral("opcode"), m_splOpcode->value()},
@@ -1317,6 +1628,11 @@ void BlueprintEditorWidget::onSaveSpl()
             {QStringLiteral("prob1"), 100},
             {QStringLiteral("resref"), QString()},
         });
+    } else {
+        QJsonObject firstFx = fxArr[0].toObject();
+        firstFx[QStringLiteral("opcode")] = m_splOpcode->value();
+        firstFx[QStringLiteral("param1")] = m_splParam1->value();
+        fxArr[0] = firstFx;
     }
     QString err;
     m_bridge->call(
@@ -1338,8 +1654,11 @@ void BlueprintEditorWidget::onSaveSpl()
         emit statusMessage(err, true);
         return;
     }
-    refreshAll();
-    selectResource(QStringLiteral("spl"), file);
+    m_splDirty = false;
+    if (!m_suppressRefresh) {
+        refreshAll();
+        selectResource(QStringLiteral("spl"), file);
+    }
     emit statusMessage(QStringLiteral("Saved spell %1").arg(file));
 }
 
@@ -1401,6 +1720,7 @@ void BlueprintEditorWidget::onStoSelected(int row)
     if (row < 0 || row >= m_stos.size()) {
         return;
     }
+    m_loading = true;
     const QJsonObject st = m_stos[row].toObject();
     m_stoName->setText(st[QStringLiteral("name")].toString());
     int idx = m_stoType->findData(st[QStringLiteral("type")].toInt(0));
@@ -1423,6 +1743,8 @@ void BlueprintEditorWidget::onStoSelected(int row)
         chk->setCheckState(iv[QStringLiteral("infinite")].toBool() ? Qt::Checked : Qt::Unchecked);
         m_stoStockTable->setItem(r, 2, chk);
     }
+    m_stoDirty = false;
+    m_loading = false;
 }
 
 void BlueprintEditorWidget::onAddStoreStockRow()
@@ -1435,6 +1757,7 @@ void BlueprintEditorWidget::onAddStoreStockRow()
     chk->setFlags(Qt::ItemIsUserCheckable | Qt::ItemIsEnabled | Qt::ItemIsSelectable);
     chk->setCheckState(Qt::Unchecked);
     m_stoStockTable->setItem(r, 2, chk);
+    m_stoDirty = true;
 }
 
 void BlueprintEditorWidget::onRemoveStoreStockRow()
@@ -1442,6 +1765,7 @@ void BlueprintEditorWidget::onRemoveStoreStockRow()
     const int r = m_stoStockTable->currentRow();
     if (r >= 0) {
         m_stoStockTable->removeRow(r);
+        m_stoDirty = true;
     }
 }
 
@@ -1451,6 +1775,7 @@ void BlueprintEditorWidget::onSaveSto()
     if (row < 0 || row >= m_stos.size()) {
         return;
     }
+    commitTableEditor(m_stoStockTable);
     const QString file = m_stos[row].toObject()[QStringLiteral("file")].toString();
     QJsonArray items;
     for (int r = 0; r < m_stoStockTable->rowCount(); ++r) {
@@ -1483,8 +1808,11 @@ void BlueprintEditorWidget::onSaveSto()
         emit statusMessage(err, true);
         return;
     }
-    refreshAll();
-    selectResource(QStringLiteral("sto"), file);
+    m_stoDirty = false;
+    if (!m_suppressRefresh) {
+        refreshAll();
+        selectResource(QStringLiteral("sto"), file);
+    }
     emit statusMessage(QStringLiteral("Saved store %1").arg(file));
 }
 
@@ -1546,12 +1874,15 @@ void BlueprintEditorWidget::onWmpNodeSelected(int row)
     if (row < 0 || row >= m_wmpAreas.size()) {
         return;
     }
+    m_loading = true;
     const QJsonObject a = m_wmpAreas[row].toObject();
     m_wmpResRef->setText(a[QStringLiteral("resref")].toString());
     m_wmpLongName->setText(a[QStringLiteral("long_name")].toString());
     m_wmpCaption->setText(a[QStringLiteral("caption")].toString());
     m_wmpX->setValue(a[QStringLiteral("x")].toInt(100));
     m_wmpY->setValue(a[QStringLiteral("y")].toInt(100));
+    m_wmpDirty = false;
+    m_loading = false;
 }
 
 void BlueprintEditorWidget::onSaveWmpNode()
@@ -1575,9 +1906,12 @@ void BlueprintEditorWidget::onSaveWmpNode()
         emit statusMessage(err, true);
         return;
     }
-    refreshAll();
-    m_tabs->setCurrentIndex(4);
-    m_wmpList->setCurrentRow(row);
+    m_wmpDirty = false;
+    if (!m_suppressRefresh) {
+        refreshAll();
+        m_tabs->setCurrentIndex(4);
+        m_wmpList->setCurrentRow(row);
+    }
     emit statusMessage(QStringLiteral("Saved worldmap.wmp node %1 (%2)").arg(idx).arg(m_wmpResRef->text().trimmed().toUpper()));
 }
 
@@ -1587,15 +1921,17 @@ void BlueprintEditorWidget::onSaveWmpNode()
 
 void BlueprintEditorWidget::onTableSelected(const QString& name)
 {
-    if (name.isEmpty()) {
+    const QString clean = name.trimmed();
+    if (clean.isEmpty()) {
         return;
     }
     QString err;
-    QJsonObject res = m_bridge->call(QStringLiteral("table_load"), {{QStringLiteral("name"), name}}, &err);
+    QJsonObject res = m_bridge->call(QStringLiteral("table_load"), {{QStringLiteral("name"), clean}}, &err);
     if (!err.isEmpty()) {
         emit statusMessage(err, true);
         return;
     }
+    m_loading = true;
     m_tblPath = res[QStringLiteral("path")].toString();
     m_tblHeader = res[QStringLiteral("header")].toArray();
     m_tblCols = res[QStringLiteral("cols")].toArray();
@@ -1618,6 +1954,8 @@ void BlueprintEditorWidget::onTableSelected(const QString& name)
         }
     }
     m_tblGrid->resizeColumnsToContents();
+    m_tblDirty = false;
+    m_loading = false;
 }
 
 void BlueprintEditorWidget::onAddTableRow()
@@ -1631,6 +1969,7 @@ void BlueprintEditorWidget::onAddTableRow()
     for (int c = 1; c < m_tblGrid->columnCount(); ++c) {
         m_tblGrid->setItem(r, c, new QTableWidgetItem(QStringLiteral("*")));
     }
+    m_tblDirty = true;
 }
 
 void BlueprintEditorWidget::onRemoveTableRow()
@@ -1638,6 +1977,7 @@ void BlueprintEditorWidget::onRemoveTableRow()
     const int r = m_tblGrid->currentRow();
     if (r >= 0) {
         m_tblGrid->removeRow(r);
+        m_tblDirty = true;
     }
 }
 
@@ -1646,6 +1986,8 @@ void BlueprintEditorWidget::onSaveTable()
     if (m_tblPath.isEmpty()) {
         return;
     }
+    commitTableEditor(m_tblGrid);
+    const bool is2da = m_tblPath.endsWith(QStringLiteral(".2da"), Qt::CaseInsensitive);
     QJsonArray rows;
     for (int r = 0; r < m_tblGrid->rowCount(); ++r) {
         const QString rowName = m_tblGrid->item(r, 0) ? m_tblGrid->item(r, 0)->text().trimmed() : QString();
@@ -1654,7 +1996,9 @@ void BlueprintEditorWidget::onSaveTable()
         }
         QJsonArray vals;
         for (int c = 1; c < m_tblGrid->columnCount(); ++c) {
-            vals.append(m_tblGrid->item(r, c) ? m_tblGrid->item(r, c)->text().trimmed() : QStringLiteral("*"));
+            QString v = m_tblGrid->item(r, c) ? m_tblGrid->item(r, c)->text().trimmed() : QString();
+            if (is2da && v.isEmpty()) v = QStringLiteral("*");
+            vals.append(v);
         }
         rows.append(QJsonObject{{QStringLiteral("name"), rowName}, {QStringLiteral("vals"), vals}});
     }
@@ -1671,6 +2015,7 @@ void BlueprintEditorWidget::onSaveTable()
         emit statusMessage(err, true);
         return;
     }
+    m_tblDirty = false;
     emit statusMessage(QStringLiteral("Saved table %1 & rebuilt chitin.key").arg(QFileInfo(m_tblPath).fileName()));
 }
 
@@ -1700,8 +2045,11 @@ void BlueprintEditorWidget::onTlkRowSelected(int row)
     if (row < 0 || row >= m_tlkTable->rowCount()) {
         return;
     }
+    m_loading = true;
     m_selectedStrRef = m_tlkTable->item(row, 0)->data(Qt::UserRole).toInt();
     m_tlkEdit->setText(m_tlkTable->item(row, 1)->text());
+    m_tlkDirty = false;
+    m_loading = false;
 }
 
 void BlueprintEditorWidget::onSaveTlkEntry()
@@ -1718,7 +2066,10 @@ void BlueprintEditorWidget::onSaveTlkEntry()
         emit statusMessage(err, true);
         return;
     }
-    onRefreshTlk();
+    m_tlkDirty = false;
+    if (!m_suppressRefresh) {
+        onRefreshTlk();
+    }
     emit statusMessage(QStringLiteral("Updated StrRef #%1 in dialog.tlk").arg(m_selectedStrRef));
 }
 

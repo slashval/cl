@@ -5,6 +5,8 @@
 
 #include "MapEditorWidget.h"
 
+#include <QAction>
+#include <QBrush>
 #include <QCheckBox>
 #include <QComboBox>
 #include <QDialog>
@@ -24,6 +26,7 @@
 #include <QLabel>
 #include <QLineEdit>
 #include <QListWidget>
+#include <QMenu>
 #include <QMessageBox>
 #include <QMouseEvent>
 #include <QPixmap>
@@ -33,7 +36,10 @@
 #include <QScrollBar>
 #include <QSpinBox>
 #include <QSplitter>
+#include <QStandardItem>
+#include <QStandardItemModel>
 #include <QTimer>
+#include <QToolButton>
 #include <QVBoxLayout>
 #include <QWheelEvent>
 
@@ -59,10 +65,15 @@ class MapEditorWidget::TokenItem : public QGraphicsEllipseItem {
         setToolTip(label);
     }
 
+    QString kind() const { return m_kind; }
+    int index() const { return m_index; }
+
   protected:
     void mousePressEvent(QGraphicsSceneMouseEvent *ev) override {
         QGraphicsEllipseItem::mousePressEvent(ev);
-        m_owner->selectObject(m_kind, m_index);
+        if (ev->button() == Qt::LeftButton) {
+            m_owner->selectObject(m_kind, m_index);
+        }
     }
 
     void mouseReleaseEvent(QGraphicsSceneMouseEvent *ev) override {
@@ -139,8 +150,12 @@ class MapEditorWidget::CanvasView : public QGraphicsView {
         if (ev->button() == Qt::MiddleButton ||
             ev->button() == Qt::RightButton) {
             m_panning = true;
+            m_panMoved = false;
+            m_pressPos = ev->pos();
             m_lastPos = ev->pos();
-            setCursor(Qt::ClosedHandCursor);
+            if (ev->button() == Qt::MiddleButton) {
+                setCursor(Qt::ClosedHandCursor);
+            }
             ev->accept();
             return;
         }
@@ -156,12 +171,18 @@ class MapEditorWidget::CanvasView : public QGraphicsView {
 
     void mouseMoveEvent(QMouseEvent *ev) override {
         if (m_panning) {
-            const QPoint delta = ev->pos() - m_lastPos;
-            m_lastPos = ev->pos();
-            horizontalScrollBar()->setValue(horizontalScrollBar()->value() -
-                                            delta.x());
-            verticalScrollBar()->setValue(verticalScrollBar()->value() -
-                                          delta.y());
+            if (!m_panMoved && (ev->pos() - m_pressPos).manhattanLength() > 5) {
+                m_panMoved = true;
+                setCursor(Qt::ClosedHandCursor);
+            }
+            if (m_panMoved) {
+                const QPoint delta = ev->pos() - m_lastPos;
+                m_lastPos = ev->pos();
+                horizontalScrollBar()->setValue(horizontalScrollBar()->value() -
+                                                delta.x());
+                verticalScrollBar()->setValue(verticalScrollBar()->value() -
+                                              delta.y());
+            }
             ev->accept();
             return;
         }
@@ -176,9 +197,26 @@ class MapEditorWidget::CanvasView : public QGraphicsView {
     void mouseReleaseEvent(QMouseEvent *ev) override {
         if (m_panning && (ev->button() == Qt::MiddleButton ||
                           ev->button() == Qt::RightButton)) {
+            const bool openMenu =
+                (ev->button() == Qt::RightButton && !m_panMoved);
             m_panning = false;
             setCursor(Qt::ArrowCursor);
             ev->accept();
+            if (openMenu) {
+                QString hitKind;
+                int hitIndex = -1;
+                QGraphicsItem *gi = itemAt(ev->pos());
+                while (gi) {
+                    if (auto *tok = dynamic_cast<TokenItem *>(gi)) {
+                        hitKind = tok->kind();
+                        hitIndex = tok->index();
+                        break;
+                    }
+                    gi = gi->parentItem();
+                }
+                m_owner->showCanvasContextMenu(ev->pos(), mapToScene(ev->pos()),
+                                               hitKind, hitIndex);
+            }
             return;
         }
         if (m_painting && ev->button() == Qt::LeftButton) {
@@ -193,68 +231,121 @@ class MapEditorWidget::CanvasView : public QGraphicsView {
   private:
     MapEditorWidget *m_owner;
     bool m_panning = false;
+    bool m_panMoved = false;
     bool m_painting = false;
     bool m_initialFitDone = false;
     double m_minZoom = 0.25;
     double m_maxZoom = 4.00;
     double m_zoomStep = 1.15;
+    QPoint m_pressPos;
     QPoint m_lastPos;
 };
 
 MapEditorWidget::MapEditorWidget(CliBridge *bridge, QWidget *parent)
     : QWidget(parent), m_bridge(bridge) {
     auto *root = new QVBoxLayout(this);
-    root->setContentsMargins(8, 8, 8, 8);
+    root->setContentsMargins(6, 6, 6, 6);
     root->setSpacing(6);
 
-    // Top control strip
+    // Compact top strip (fits cleanly inside < 720px on small laptops)
     auto *topBar = new QHBoxLayout();
+    topBar->setSpacing(4);
     m_areaCombo = new QComboBox(this);
-    auto *newAreaBtn = new QPushButton(QStringLiteral("New Area..."), this);
+    m_areaCombo->setMinimumWidth(95);
+    m_areaCombo->setMaximumWidth(125);
+    auto *newAreaBtn = new QPushButton(QStringLiteral("+ Area"), this);
+    newAreaBtn->setToolTip(QStringLiteral("Create a new Area via Wizard"));
+
     m_modeCombo = new QComboBox(this);
-    m_modeCombo->addItems({
-        QStringLiteral("Select / Drag Objects"),
-        QStringLiteral("Place Party Start"),
-        QStringLiteral("Place Actor"),
-        QStringLiteral("Place Script Trigger"),
-        QStringLiteral("Place Trap Trigger"),
-        QStringLiteral("Place Travel Exit"),
-        QStringLiteral("Place Info / Examine"),
-        QStringLiteral("Place Container"),
-        QStringLiteral("Place Door"),
-        QStringLiteral("Place Entrance"),
-        QStringLiteral("Place Spawn Point"),
-        QStringLiteral("Place Sound Emitter"),
-        QStringLiteral("Place FX Emitter (BAM)"),
-        QStringLiteral("Place Automap Note"),
-        QStringLiteral("Paint Walkable (SR)"),
-        QStringLiteral("Paint Blocked (SR)"),
-        QStringLiteral("Paint Lightmap (LM)"),
-        QStringLiteral("Paint Heightmap (HT)"),
-    });
+    m_modeCombo->setMinimumWidth(145);
+    m_modeCombo->setMaximumWidth(185);
+    m_modeCombo->setMaxVisibleItems(24);
+    auto *modeModel = new QStandardItemModel(m_modeCombo);
+    auto addModeHdr = [&](const QString &title) {
+        auto *hdr = new QStandardItem(QStringLiteral("── %1 ──").arg(title));
+        hdr->setFlags(Qt::NoItemFlags);
+        QFont bf = hdr->font();
+        bf.setBold(true);
+        hdr->setFont(bf);
+        hdr->setForeground(QBrush(QColor(143, 182, 232)));
+        hdr->setBackground(QBrush(QColor(34, 41, 52)));
+        modeModel->appendRow(hdr);
+    };
+    auto addModeOpt = [&](const QString &label, ToolMode tm) {
+        auto *it = new QStandardItem(QStringLiteral("  %1").arg(label));
+        it->setData(static_cast<int>(tm), Qt::UserRole);
+        modeModel->appendRow(it);
+    };
+    addModeHdr(QStringLiteral("Selection"));
+    addModeOpt(QStringLiteral("Select / Drag Objects"), ToolMode::SelectMove);
+    addModeHdr(QStringLiteral("Entities & Characters"));
+    addModeOpt(QStringLiteral("Place Party Start"), ToolMode::PlacePartyStart);
+    addModeOpt(QStringLiteral("Place Actor"), ToolMode::PlaceActor);
+    addModeOpt(QStringLiteral("Place Spawn Point"), ToolMode::PlaceSpawn);
+    addModeOpt(QStringLiteral("Place Entrance"), ToolMode::PlaceEntrance);
+    addModeHdr(QStringLiteral("Regions & Triggers"));
+    addModeOpt(QStringLiteral("Place Script Trigger"), ToolMode::PlaceScriptTrigger);
+    addModeOpt(QStringLiteral("Place Trap Trigger"), ToolMode::PlaceTrapTrigger);
+    addModeOpt(QStringLiteral("Place Travel Exit"), ToolMode::PlaceTravelExit);
+    addModeOpt(QStringLiteral("Place Info / Examine"), ToolMode::PlaceRegion);
+    addModeHdr(QStringLiteral("Props, Audio & Map Notes"));
+    addModeOpt(QStringLiteral("Place Container"), ToolMode::PlaceContainer);
+    addModeOpt(QStringLiteral("Place Door"), ToolMode::PlaceDoor);
+    addModeOpt(QStringLiteral("Place Sound Emitter"), ToolMode::PlaceAmbient);
+    addModeOpt(QStringLiteral("Place FX Emitter (BAM)"), ToolMode::PlaceAnimation);
+    addModeOpt(QStringLiteral("Place Automap Note"), ToolMode::PlaceNote);
+    addModeHdr(QStringLiteral("Paint Area Masks"));
+    addModeOpt(QStringLiteral("Paint Walkable (SR)"), ToolMode::PaintWalkable);
+    addModeOpt(QStringLiteral("Paint Blocked (SR)"), ToolMode::PaintBlocked);
+    addModeOpt(QStringLiteral("Paint Lightmap (LM)"), ToolMode::PaintLightmap);
+    addModeOpt(QStringLiteral("Paint Heightmap (HT)"), ToolMode::PaintHeightmap);
+    m_modeCombo->setModel(modeModel);
+    m_modeCombo->setCurrentIndex(1);
+
     m_creCombo = new QComboBox(this);
+    m_creCombo->setMinimumWidth(85);
+    m_creCombo->setMaximumWidth(120);
     m_brushSpin = new QSpinBox(this);
     m_brushSpin->setRange(1, 8);
     m_brushSpin->setValue(2);
+    m_brushSpin->setMaximumWidth(80);
     m_brushSpin->setPrefix(QStringLiteral("Brush "));
 
-    m_chkGrid = new QCheckBox(QStringLiteral("Grid"), this);
+    auto *layersBtn = new QToolButton(this);
+    layersBtn->setText(QStringLiteral("Layers"));
+    layersBtn->setPopupMode(QToolButton::InstantPopup);
+    auto *layersMenu = new QMenu(layersBtn);
+    m_chkGrid = layersMenu->addAction(QStringLiteral("Grid"));
+    m_chkGrid->setCheckable(true);
     m_chkGrid->setChecked(true);
-    m_chkWalkmesh = new QCheckBox(QStringLiteral("Walkmesh"), this);
-    m_chkLightmap = new QCheckBox(QStringLiteral("Lightmap"), this);
-    m_chkActors = new QCheckBox(QStringLiteral("Actors"), this);
+    m_chkWalkmesh = layersMenu->addAction(QStringLiteral("Walkmesh (SR)"));
+    m_chkWalkmesh->setCheckable(true);
+    m_chkLightmap = layersMenu->addAction(QStringLiteral("Lightmap (LM)"));
+    m_chkLightmap->setCheckable(true);
+    layersMenu->addSeparator();
+    m_chkActors = layersMenu->addAction(QStringLiteral("Actors & Spawns"));
+    m_chkActors->setCheckable(true);
     m_chkActors->setChecked(true);
-    m_chkRegions = new QCheckBox(QStringLiteral("Regions"), this);
+    m_chkRegions = layersMenu->addAction(QStringLiteral("Regions & Triggers"));
+    m_chkRegions->setCheckable(true);
     m_chkRegions->setChecked(true);
-    m_chkContainersDoors =
-        new QCheckBox(QStringLiteral("Containers/Doors"), this);
+    m_chkContainersDoors = layersMenu->addAction(QStringLiteral("Containers & Doors"));
+    m_chkContainersDoors->setCheckable(true);
     m_chkContainersDoors->setChecked(true);
-    m_chkEntrancesNotes =
-        new QCheckBox(QStringLiteral("Entrances/Notes"), this);
+    m_chkEntrancesNotes = layersMenu->addAction(QStringLiteral("Entrances & Notes"));
+    m_chkEntrancesNotes->setCheckable(true);
     m_chkEntrancesNotes->setChecked(true);
+    layersBtn->setMenu(layersMenu);
 
-    auto *fitBtn = new QPushButton(QStringLiteral("Fit View"), this);
-    auto *resetZoomBtn = new QPushButton(QStringLiteral("100%"), this);
+    auto *viewBtn = new QToolButton(this);
+    viewBtn->setText(QStringLiteral("View"));
+    viewBtn->setPopupMode(QToolButton::InstantPopup);
+    auto *viewMenu = new QMenu(viewBtn);
+    auto *actFit = viewMenu->addAction(QStringLiteral("Fit Area to View"));
+    auto *actResetZoom = viewMenu->addAction(QStringLiteral("Reset Zoom (100%)"));
+    auto *actZoomIn = viewMenu->addAction(QStringLiteral("Zoom In"));
+    auto *actZoomOut = viewMenu->addAction(QStringLiteral("Zoom Out"));
+    viewBtn->setMenu(viewMenu);
 
     topBar->addWidget(new QLabel(QStringLiteral("Area:"), this));
     topBar->addWidget(m_areaCombo);
@@ -263,33 +354,22 @@ MapEditorWidget::MapEditorWidget(CliBridge *bridge, QWidget *parent)
     topBar->addWidget(m_modeCombo);
     topBar->addWidget(m_creCombo);
     topBar->addWidget(m_brushSpin);
+    topBar->addWidget(layersBtn);
     topBar->addStretch();
-    topBar->addWidget(fitBtn);
-    topBar->addWidget(resetZoomBtn);
+    topBar->addWidget(viewBtn);
     root->addLayout(topBar);
-
-    auto *layerBar = new QHBoxLayout();
-    layerBar->addWidget(new QLabel(QStringLiteral("Layers:"), this));
-    layerBar->addWidget(m_chkGrid);
-    layerBar->addWidget(m_chkWalkmesh);
-    layerBar->addWidget(m_chkLightmap);
-    layerBar->addWidget(m_chkActors);
-    layerBar->addWidget(m_chkRegions);
-    layerBar->addWidget(m_chkContainersDoors);
-    layerBar->addWidget(m_chkEntrancesNotes);
-    layerBar->addStretch();
-    root->addLayout(layerBar);
 
     auto *splitter = new QSplitter(Qt::Horizontal, this);
     m_scene = new QGraphicsScene(this);
     m_view = new CanvasView(this, m_scene);
+    m_view->setMinimumWidth(220);
     m_view->setBackgroundBrush(QColor(22, 22, 22));
     splitter->addWidget(m_view);
 
     // Right inspector
     auto *inspScroll = new QScrollArea(this);
     inspScroll->setWidgetResizable(true);
-    inspScroll->setMinimumWidth(300);
+    inspScroll->setMinimumWidth(210);
     auto *inspBody = new QWidget(inspScroll);
     auto *inspLay = new QVBoxLayout(inspBody);
     inspLay->setContentsMargins(6, 0, 4, 0);
@@ -421,8 +501,10 @@ MapEditorWidget::MapEditorWidget(CliBridge *bridge, QWidget *parent)
 
     connect(m_areaCombo, &QComboBox::currentTextChanged, this,
             [this](const QString &txt) {
-                if (!txt.isEmpty() && txt != m_areaName)
+                if (!txt.isEmpty() && txt != m_areaName) {
+                    saveIfDirty();
                     loadArea(txt);
+                }
             });
     connect(newAreaBtn, &QPushButton::clicked, this,
             &MapEditorWidget::newAreaWizardRequested);
@@ -431,12 +513,41 @@ MapEditorWidget::MapEditorWidget(CliBridge *bridge, QWidget *parent)
     for (auto *chk :
          {m_chkGrid, m_chkWalkmesh, m_chkLightmap, m_chkActors, m_chkRegions,
           m_chkContainersDoors, m_chkEntrancesNotes}) {
-        connect(chk, &QCheckBox::toggled, this,
+        connect(chk, &QAction::toggled, this,
                 &MapEditorWidget::onLayerToggled);
     }
-    connect(fitBtn, &QPushButton::clicked, this, &MapEditorWidget::onFitView);
-    connect(resetZoomBtn, &QPushButton::clicked, this,
+    connect(actFit, &QAction::triggered, this, &MapEditorWidget::onFitView);
+    connect(actResetZoom, &QAction::triggered, this,
             [this]() { m_view->resetTransform(); });
+    connect(actZoomIn, &QAction::triggered, this, [this]() { m_view->zoomIn(); });
+    connect(actZoomOut, &QAction::triggered, this, [this]() { m_view->zoomOut(); });
+    connect(m_areaScriptEdit, &QLineEdit::textEdited, this, [this]() {
+        if (!m_loadingUi && !m_areaName.isEmpty())
+            m_areaScriptDirty = true;
+    });
+    auto markObjDirty = [this]() {
+        if (!m_loadingUi && !m_selectedKind.isEmpty())
+            m_objDirty = true;
+    };
+    for (auto *le : {m_objNameEdit, m_fld1Edit, m_fld2Edit, m_fld3Edit,
+                     m_fld4Edit, m_fld5Edit}) {
+        connect(le, &QLineEdit::textEdited, this, markObjDirty);
+    }
+    for (auto *sp : {m_objXSpin, m_objYSpin, m_num1Spin, m_num2Spin}) {
+        connect(sp, QOverload<int>::of(&QSpinBox::valueChanged), this,
+                markObjDirty);
+    }
+    connect(m_flagCheck, &QCheckBox::toggled, this, markObjDirty);
+    m_contItemsList->setContextMenuPolicy(Qt::CustomContextMenu);
+    connect(m_contItemsList, &QListWidget::customContextMenuRequested, this,
+            [this](const QPoint &pos) {
+                if (!m_contItemsList->itemAt(pos))
+                    return;
+                QMenu menu(this);
+                menu.addAction(QStringLiteral("Remove Container Item"), this,
+                               &MapEditorWidget::onRemoveContainerItem);
+                menu.exec(m_contItemsList->viewport()->mapToGlobal(pos));
+            });
     connect(saveScrBtn, &QPushButton::clicked, this,
             &MapEditorWidget::onSaveAreaScript);
     connect(m_setStartBtn, &QPushButton::clicked, this,
@@ -550,10 +661,14 @@ void MapEditorWidget::loadArea(const QString &areaName) {
     for (const QJsonValue &v : res.value(QStringLiteral("items")).toArray())
         m_itemAddCombo->addItem(v.toString().toUpper());
 
+    m_loadingUi = true;
     m_areaScriptEdit->setText(res.value(QStringLiteral("area"))
                                   .toObject()
                                   .value(QStringLiteral("script"))
                                   .toString());
+    m_areaScriptDirty = false;
+    m_objDirty = false;
+    m_loadingUi = false;
     const bool isStart = res.value(QStringLiteral("is_start_area")).toBool();
     m_startAreaLabel->setText(isStart ? QStringLiteral("Yes")
                                       : QStringLiteral("No"));
@@ -936,6 +1051,7 @@ void MapEditorWidget::updateInspectorVisibility() {
 }
 
 void MapEditorWidget::selectObject(const QString &kind, int index) {
+    m_loadingUi = true;
     m_selectedKind = kind;
     m_selectedIndex = index;
     const QJsonObject area =
@@ -1062,6 +1178,106 @@ void MapEditorWidget::selectObject(const QString &kind, int index) {
         m_num1Spin->setValue(n.value(QStringLiteral("color")).toInt());
     }
     updateInspectorVisibility();
+    m_objDirty = false;
+    m_loadingUi = false;
+}
+
+bool MapEditorWidget::saveIfDirty() {
+    if (m_areaName.isEmpty())
+        return true;
+    if (m_areaScriptDirty)
+        onSaveAreaScript();
+    if (m_objDirty && !m_selectedKind.isEmpty() && m_selectedIndex >= 0)
+        onSaveSelectedObject();
+    return !hasUnsavedChanges();
+}
+
+void MapEditorWidget::showCanvasContextMenu(const QPoint &viewPos,
+                                            const QPointF &scenePos,
+                                            const QString &hitKind,
+                                            int hitIndex) {
+    QMenu menu(this);
+    if (!hitKind.isEmpty() && hitIndex >= 0) {
+        selectObject(hitKind, hitIndex);
+        QAction *hdr = menu.addAction(
+            QStringLiteral("%1: %2")
+                .arg(hitKind.toUpper(), m_objNameEdit->text().trimmed()));
+        hdr->setEnabled(false);
+        if (hitKind == QStringLiteral("actor") &&
+            !m_fld2Edit->text().trimmed().isEmpty()) {
+            const QString dlgName = m_fld2Edit->text().trimmed();
+            menu.addAction(QStringLiteral("Edit Dialog (%1)").arg(dlgName),
+                           this,
+                           [this, dlgName]() { emit openDialogRequested(dlgName); });
+        }
+        const QString scrName = (hitKind == QStringLiteral("actor"))
+                                    ? m_fld3Edit->text().trimmed()
+                                    : m_fld5Edit->text().trimmed();
+        if (!scrName.isEmpty()) {
+            menu.addAction(
+                QStringLiteral("Edit Script (%1)").arg(scrName), this,
+                [this, scrName]() { emit openScriptRequested(scrName); });
+        }
+        if (hitKind != QStringLiteral("party_spawn")) {
+            menu.addAction(QStringLiteral("Build Visual Event..."), this,
+                           [this]() { m_buildEventBtn->click(); });
+            menu.addAction(QStringLiteral("Delete %1").arg(hitKind), this,
+                           &MapEditorWidget::onDeleteSelectedObject);
+        }
+        menu.addSeparator();
+    }
+
+    auto *placeMenu = menu.addMenu(QStringLiteral("Place Here"));
+    const QList<QPair<QString, ToolMode>> quickPlace = {
+        {QStringLiteral("Party Start"), ToolMode::PlacePartyStart},
+        {QStringLiteral("Actor (%1)").arg(m_creCombo->currentText().isEmpty()
+                                              ? QStringLiteral("protagon")
+                                              : m_creCombo->currentText()),
+         ToolMode::PlaceActor},
+        {QStringLiteral("Script Trigger"), ToolMode::PlaceScriptTrigger},
+        {QStringLiteral("Trap Trigger"), ToolMode::PlaceTrapTrigger},
+        {QStringLiteral("Travel Exit"), ToolMode::PlaceTravelExit},
+        {QStringLiteral("Container"), ToolMode::PlaceContainer},
+        {QStringLiteral("Door"), ToolMode::PlaceDoor},
+        {QStringLiteral("Automap Note"), ToolMode::PlaceNote},
+    };
+    for (const auto &qp : quickPlace) {
+        placeMenu->addAction(qp.first, this,
+                             [this, tm = qp.second, scenePos]() {
+                                 placeToolAt(tm, scenePos);
+                             });
+    }
+
+    menu.addAction(QStringLiteral("Select / Drag Tool"), this, [this]() {
+        const int selIdx =
+            m_modeCombo->findData(static_cast<int>(ToolMode::SelectMove));
+        if (selIdx >= 0)
+            m_modeCombo->setCurrentIndex(selIdx);
+    });
+
+    auto *zoomMenu = menu.addMenu(QStringLiteral("Zoom && View"));
+    zoomMenu->addAction(QStringLiteral("Fit Area to View"), this,
+                        &MapEditorWidget::onFitView);
+    zoomMenu->addAction(QStringLiteral("Reset Zoom (100%)"), this,
+                        [this]() { m_view->resetTransform(); });
+    zoomMenu->addAction(QStringLiteral("Zoom In"), this,
+                        [this]() { m_view->zoomIn(); });
+    zoomMenu->addAction(QStringLiteral("Zoom Out"), this,
+                        [this]() { m_view->zoomOut(); });
+
+    menu.addSeparator();
+    menu.addAction(QStringLiteral("Open Map PNG in GIMP"), this, [this]() {
+        const QString wed = m_areaData.value(QStringLiteral("area"))
+                                .toObject()
+                                .value(QStringLiteral("wed"))
+                                .toString()
+                                .toLower();
+        if (!wed.isEmpty())
+            emit openGimpRequested(wed + QStringLiteral(".png"));
+    });
+    menu.addAction(QStringLiteral("Sync Graphics (TIS + MOS + WED)"), this,
+                   &MapEditorWidget::onSyncAreaGfx);
+    menu.exec(m_view->viewport()->mapToGlobal(viewPos));
 }
 
 void MapEditorWidget::handleCanvasClick(const QPointF &scenePos) {
@@ -1078,7 +1294,14 @@ void MapEditorWidget::handleCanvasClick(const QPointF &scenePos) {
         return;
     }
 
-    if (m_mode == ToolMode::PlacePartyStart) {
+    placeToolAt(m_mode, scenePos);
+}
+
+void MapEditorWidget::placeToolAt(ToolMode mode, const QPointF &scenePos) {
+    const int x = qBound(0, qRound(scenePos.x()), m_worldW - 1);
+    const int y = qBound(0, qRound(scenePos.y()), m_worldH - 1);
+
+    if (mode == ToolMode::PlacePartyStart) {
         QString err;
         m_bridge->call(QStringLiteral("area_place_party_start"),
                        {
@@ -1105,7 +1328,7 @@ void MapEditorWidget::handleCanvasClick(const QPointF &scenePos) {
 
     QString kind;
     QJsonObject obj{{QStringLiteral("x"), x}, {QStringLiteral("y"), y}};
-    switch (m_mode) {
+    switch (mode) {
     case ToolMode::PlaceActor: {
         kind = QStringLiteral("actor");
         const QString cre = m_creCombo->currentText().isEmpty()
@@ -1381,6 +1604,7 @@ void MapEditorWidget::onSaveSelectedObject() {
     if (!err.isEmpty())
         emit statusMessage(err, true);
     else {
+        m_objDirty = false;
         const QString keepK = m_selectedKind;
         const int keepI = m_selectedIndex;
         loadArea(m_areaName);
@@ -1425,14 +1649,19 @@ void MapEditorWidget::onAddContainerItem() {
     auto *item = new QListWidgetItem(QStringLiteral("%1 x1").arg(res));
     item->setData(Qt::UserRole, obj);
     m_contItemsList->addItem(item);
+    m_objDirty = true;
 }
 
 void MapEditorWidget::onRemoveContainerItem() {
     delete m_contItemsList->takeItem(m_contItemsList->currentRow());
+    m_objDirty = true;
 }
 
 void MapEditorWidget::onModeChanged(int idx) {
-    m_mode = static_cast<ToolMode>(idx);
+    const QVariant data = m_modeCombo->itemData(idx, Qt::UserRole);
+    if (!data.isValid())
+        return;
+    m_mode = static_cast<ToolMode>(data.toInt());
     if (m_mode == ToolMode::PaintWalkable || m_mode == ToolMode::PaintBlocked)
         m_chkWalkmesh->setChecked(true);
     else if (m_mode == ToolMode::PaintLightmap)
@@ -1448,6 +1677,8 @@ void MapEditorWidget::onSaveAreaScript() {
         {{QStringLiteral("area"), m_areaName},
          {QStringLiteral("script"), m_areaScriptEdit->text().trimmed()}},
         &err);
+    if (err.isEmpty())
+        m_areaScriptDirty = false;
     emit statusMessage(err.isEmpty() ? QStringLiteral("Updated area script.")
                                      : err,
                        !err.isEmpty());

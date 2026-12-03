@@ -5,15 +5,18 @@
 
 #include "ProjectSettingsWidget.h"
 
+#include <QApplication>
 #include <QCheckBox>
 #include <QComboBox>
 #include <QFormLayout>
+#include <QFrame>
 #include <QGroupBox>
 #include <QHBoxLayout>
 #include <QHeaderView>
 #include <QJsonArray>
 #include <QLabel>
 #include <QLineEdit>
+#include <QMenu>
 #include <QPlainTextEdit>
 #include <QPushButton>
 #include <QScrollArea>
@@ -46,6 +49,8 @@ ProjectSettingsWidget::ProjectSettingsWidget(CliBridge* bridge, QWidget* parent)
     // Left: Identity, Engine, Title Screen
     auto* leftScroll = new QScrollArea(this);
     leftScroll->setWidgetResizable(true);
+    leftScroll->setFrameShape(QFrame::NoFrame);
+    leftScroll->setMinimumWidth(210);
     auto* leftBody = new QWidget(leftScroll);
     auto* leftLay = new QVBoxLayout(leftBody);
 
@@ -113,12 +118,14 @@ ProjectSettingsWidget::ProjectSettingsWidget(CliBridge* bridge, QWidget* parent)
 
     // Right: Party Roster + Tracked Variables
     auto* rightPane = new QWidget(this);
+    rightPane->setMinimumWidth(200);
     auto* rightLay = new QVBoxLayout(rightPane);
     rightLay->setContentsMargins(4, 0, 0, 0);
 
     auto* partyGroup = new QGroupBox(QStringLiteral("Starting Party Roster"), rightPane);
     auto* partyLay = new QVBoxLayout(partyGroup);
     m_partyTable = new QTableWidget(0, 5, partyGroup);
+    m_partyTable->setContextMenuPolicy(Qt::CustomContextMenu);
     m_partyTable->setHorizontalHeaderLabels({QStringLiteral("Slot"), QStringLiteral("CRE ResRef"), QStringLiteral("Name"), QStringLiteral("Portrait"), QStringLiteral("STR")});
     m_partyTable->horizontalHeader()->setSectionResizeMode(QHeaderView::Stretch);
     auto* pBtnBar = new QHBoxLayout();
@@ -134,6 +141,7 @@ ProjectSettingsWidget::ProjectSettingsWidget(CliBridge* bridge, QWidget* parent)
     auto* varsGroup = new QGroupBox(QStringLiteral("Project Tracked Variables && HUD Gauges"), rightPane);
     auto* varsLay = new QVBoxLayout(varsGroup);
     m_varsTable = new QTableWidget(0, 5, varsGroup);
+    m_varsTable->setContextMenuPolicy(Qt::CustomContextMenu);
     m_varsTable->setHorizontalHeaderLabels({QStringLiteral("Variable ID"), QStringLiteral("Display Label"), QStringLiteral("Initial"), QStringLiteral("Min"), QStringLiteral("Max")});
     m_varsTable->horizontalHeader()->setSectionResizeMode(QHeaderView::Stretch);
     auto* vBtnBar = new QHBoxLayout();
@@ -159,14 +167,65 @@ ProjectSettingsWidget::ProjectSettingsWidget(CliBridge* bridge, QWidget* parent)
     connect(addVarBtn, &QPushButton::clicked, this, &ProjectSettingsWidget::onAddVarRow);
     connect(remVarBtn, &QPushButton::clicked, this, &ProjectSettingsWidget::onRemoveVarRow);
 
+    connect(m_partyTable, &QTableWidget::customContextMenuRequested, this, [this](const QPoint& pos) {
+        QMenu menu(this);
+        menu.addAction(QStringLiteral("+ Add Party Member"), this, &ProjectSettingsWidget::onAddPartyRow);
+        if (m_partyTable->itemAt(pos)) {
+            m_partyTable->setCurrentItem(m_partyTable->itemAt(pos));
+            menu.addAction(QStringLiteral("- Remove Selected Member"), this, &ProjectSettingsWidget::onRemovePartyRow);
+        }
+        menu.addSeparator();
+        menu.addAction(QStringLiteral("Save Project Settings"), this, &ProjectSettingsWidget::onSaveClicked);
+        menu.exec(m_partyTable->viewport()->mapToGlobal(pos));
+    });
+    connect(m_varsTable, &QTableWidget::customContextMenuRequested, this, [this](const QPoint& pos) {
+        QMenu menu(this);
+        menu.addAction(QStringLiteral("+ Add Tracked Variable"), this, &ProjectSettingsWidget::onAddVarRow);
+        if (m_varsTable->itemAt(pos)) {
+            m_varsTable->setCurrentItem(m_varsTable->itemAt(pos));
+            menu.addAction(QStringLiteral("- Remove Selected Variable"), this, &ProjectSettingsWidget::onRemoveVarRow);
+        }
+        menu.addSeparator();
+        menu.addAction(QStringLiteral("Save Project Settings"), this, &ProjectSettingsWidget::onSaveClicked);
+        menu.exec(m_varsTable->viewport()->mapToGlobal(pos));
+    });
+
+    auto markDirty = [this]() {
+        if (!m_loading) m_dirty = true;
+    };
+    for (auto* le : {m_titleEdit, m_subtitleEdit, m_authorEdit, m_versionEdit, m_musicEdit, m_newGameLblEdit, m_defNameEdit, m_guideTitleEdit}) {
+        connect(le, &QLineEdit::textEdited, this, markDirty);
+    }
+    connect(m_guideTextEdit, &QPlainTextEdit::textChanged, this, markDirty);
+    for (auto* sp : {m_widthSpin, m_heightSpin, m_startXSpin, m_startYSpin}) {
+        connect(sp, QOverload<int>::of(&QSpinBox::valueChanged), this, markDirty);
+    }
+    for (auto* cb : {m_fullscreenCheck, m_skipTitleCheck, m_customNameCheck}) {
+        connect(cb, &QCheckBox::toggled, this, markDirty);
+    }
+    connect(m_dialogModeCombo, QOverload<int>::of(&QComboBox::currentIndexChanged), this, markDirty);
+    connect(m_startAreaCombo, &QComboBox::currentTextChanged, this, markDirty);
+    connect(m_partyTable, &QTableWidget::cellChanged, this, markDirty);
+    connect(m_varsTable, &QTableWidget::cellChanged, this, markDirty);
+
     refresh();
+}
+
+bool ProjectSettingsWidget::saveIfDirty()
+{
+    if (!m_dirty) {
+        return true;
+    }
+    return saveProject();
 }
 
 void ProjectSettingsWidget::refresh()
 {
+    m_loading = true;
     QString err;
     const QJsonObject res = m_bridge->call(QStringLiteral("project_get"), {}, &err);
     if (!err.isEmpty()) {
+        m_loading = false;
         emit statusMessage(err, true);
         return;
     }
@@ -229,16 +288,26 @@ void ProjectSettingsWidget::refresh()
         m_varsTable->setItem(i, 3, new QTableWidgetItem(QString::number(v.value(QStringLiteral("min")).toInt(0))));
         m_varsTable->setItem(i, 4, new QTableWidgetItem(QString::number(v.value(QStringLiteral("max")).toInt(100))));
     }
+    m_dirty = false;
+    m_loading = false;
 }
 
 bool ProjectSettingsWidget::saveProject()
 {
-    m_proj[QStringLiteral("title")] = m_titleEdit->text().trimmed();
-    m_proj[QStringLiteral("subtitle")] = m_subtitleEdit->text().trimmed();
-    m_proj[QStringLiteral("author")] = m_authorEdit->text().trimmed();
-    m_proj[QStringLiteral("version")] = m_versionEdit->text().trimmed();
+    if (QWidget* fw = QApplication::focusWidget()) {
+        if (m_partyTable->isAncestorOf(fw) || m_varsTable->isAncestorOf(fw)) {
+            fw->clearFocus();
+        }
+    }
 
-    QJsonObject eng = m_proj.value(QStringLiteral("engine")).toObject();
+    // Build a targeted patch so Project Settings saves never overwrite View Modes / ui_layout
+    QJsonObject patch;
+    patch[QStringLiteral("title")] = m_titleEdit->text().trimmed();
+    patch[QStringLiteral("subtitle")] = m_subtitleEdit->text().trimmed();
+    patch[QStringLiteral("author")] = m_authorEdit->text().trimmed();
+    patch[QStringLiteral("version")] = m_versionEdit->text().trimmed();
+
+    QJsonObject eng;
     eng[QStringLiteral("width")] = m_widthSpin->value();
     eng[QStringLiteral("height")] = m_heightSpin->value();
     eng[QStringLiteral("fullscreen")] = m_fullscreenCheck->isChecked();
@@ -247,33 +316,35 @@ bool ProjectSettingsWidget::saveProject()
     eng[QStringLiteral("start_x")] = m_startXSpin->value();
     eng[QStringLiteral("start_y")] = m_startYSpin->value();
     eng[QStringLiteral("theme_music")] = m_musicEdit->text().trimmed();
-    m_proj[QStringLiteral("engine")] = eng;
+    patch[QStringLiteral("engine")] = eng;
 
-    QJsonObject dv = m_proj.value(QStringLiteral("dialog_view")).toObject();
+    QJsonObject dv;
     dv[QStringLiteral("dialog_mode")] = m_dialogModeCombo->currentData().toString();
-    m_proj[QStringLiteral("dialog_view")] = dv;
+    patch[QStringLiteral("dialog_view")] = dv;
 
-    QJsonObject ts = m_proj.value(QStringLiteral("title_screen")).toObject();
+    QJsonObject ts;
     ts[QStringLiteral("new_game_label")] = m_newGameLblEdit->text().trimmed();
     ts[QStringLiteral("default_name")] = m_defNameEdit->text().trimmed();
     ts[QStringLiteral("allow_custom_name")] = m_customNameCheck->isChecked();
     ts[QStringLiteral("guide_title")] = m_guideTitleEdit->text().trimmed();
     ts[QStringLiteral("guide_text")] = m_guideTextEdit->toPlainText();
-    m_proj[QStringLiteral("title_screen")] = ts;
+    patch[QStringLiteral("title_screen")] = ts;
 
+    const QJsonArray oldParty = m_proj.value(QStringLiteral("party")).toArray();
     QJsonArray party;
     for (int r = 0; r < m_partyTable->rowCount(); ++r) {
         auto cell = [&](int c) { return m_partyTable->item(r, c) ? m_partyTable->item(r, c)->text().trimmed() : QString(); };
+        const QString oldSound = (r < oldParty.size()) ? oldParty[r].toObject().value(QStringLiteral("sound")).toString(QStringLiteral("male001")) : QStringLiteral("male001");
         party.append(QJsonObject{
             {QStringLiteral("slot"), cell(0).toInt() > 0 ? cell(0).toInt() : (r + 1)},
             {QStringLiteral("cre"), cell(1).isEmpty() ? QStringLiteral("protagon") : cell(1)},
             {QStringLiteral("name"), cell(2).isEmpty() ? QStringLiteral("Hero") : cell(2)},
             {QStringLiteral("portrait"), cell(3).isEmpty() ? QStringLiteral("portr1L") : cell(3)},
             {QStringLiteral("str"), cell(4).toInt() > 0 ? cell(4).toInt() : 14},
-            {QStringLiteral("sound"), QStringLiteral("male001")},
+            {QStringLiteral("sound"), oldSound},
         });
     }
-    m_proj[QStringLiteral("party")] = party;
+    patch[QStringLiteral("party")] = party;
 
     QJsonArray vars;
     for (int r = 0; r < m_varsTable->rowCount(); ++r) {
@@ -287,11 +358,11 @@ bool ProjectSettingsWidget::saveProject()
             {QStringLiteral("max"), cell(4).toInt() > 0 ? cell(4).toInt() : 100},
         });
     }
-    m_proj[QStringLiteral("variables")] = vars;
+    patch[QStringLiteral("variables")] = vars;
 
     QString err;
     const QJsonObject res = m_bridge->call(QStringLiteral("project_save"), {
-        {QStringLiteral("project"), m_proj},
+        {QStringLiteral("project"), patch},
         {QStringLiteral("path"), m_projPath},
     }, &err);
     if (!err.isEmpty()) {
@@ -299,6 +370,8 @@ bool ProjectSettingsWidget::saveProject()
         return false;
     }
     m_projPath = res.value(QStringLiteral("path")).toString();
+    m_proj = res.value(QStringLiteral("project")).toObject();
+    m_dirty = false;
     emit projectChanged(m_titleEdit->text().trimmed(), m_projPath);
     emit statusMessage(QStringLiteral("Saved project settings & updated GemRB runtime configuration."));
     return true;
@@ -315,12 +388,16 @@ void ProjectSettingsWidget::onAddPartyRow()
     m_partyTable->setItem(r, 2, new QTableWidgetItem(QStringLiteral("Companion")));
     m_partyTable->setItem(r, 3, new QTableWidgetItem(QStringLiteral("portr1L")));
     m_partyTable->setItem(r, 4, new QTableWidgetItem(QStringLiteral("13")));
+    m_dirty = true;
 }
 
 void ProjectSettingsWidget::onRemovePartyRow()
 {
     const int r = m_partyTable->currentRow();
-    if (r >= 0) m_partyTable->removeRow(r);
+    if (r >= 0) {
+        m_partyTable->removeRow(r);
+        m_dirty = true;
+    }
 }
 
 void ProjectSettingsWidget::onAddVarRow()
@@ -332,10 +409,14 @@ void ProjectSettingsWidget::onAddVarRow()
     m_varsTable->setItem(r, 2, new QTableWidgetItem(QStringLiteral("0")));
     m_varsTable->setItem(r, 3, new QTableWidgetItem(QStringLiteral("0")));
     m_varsTable->setItem(r, 4, new QTableWidgetItem(QStringLiteral("100")));
+    m_dirty = true;
 }
 
 void ProjectSettingsWidget::onRemoveVarRow()
 {
     const int r = m_varsTable->currentRow();
-    if (r >= 0) m_varsTable->removeRow(r);
+    if (r >= 0) {
+        m_varsTable->removeRow(r);
+        m_dirty = true;
+    }
 }

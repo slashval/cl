@@ -15,23 +15,30 @@
 #include "WizardsDialog.h"
 
 #include <QApplication>
+#include <QClipboard>
+#include <QCloseEvent>
 #include <QComboBox>
 #include <QDesktopServices>
 #include <QDir>
 #include <QDockWidget>
 #include <QFileDialog>
 #include <QFileInfo>
+#include <QGuiApplication>
 #include <QJsonArray>
 #include <QJsonObject>
 #include <QKeySequence>
 #include <QLabel>
+#include <QMenu>
 #include <QMenuBar>
 #include <QMessageBox>
 #include <QProcess>
+#include <QScreen>
+#include <QSizePolicy>
 #include <QStatusBar>
 #include <QTabWidget>
 #include <QTimer>
 #include <QToolBar>
+#include <QToolButton>
 #include <QTreeWidget>
 #include <QUrl>
 
@@ -40,9 +47,16 @@ MainWindow::MainWindow(QString rootDir, QWidget* parent)
     , m_bridge(std::move(rootDir))
 {
     setWindowTitle(QStringLiteral("Chrome Tools"));
-    resize(1540, 940);
+    setMinimumSize(680, 460);
+    const QRect avail = QGuiApplication::primaryScreen()
+        ? QGuiApplication::primaryScreen()->availableGeometry()
+        : QRect(0, 0, 1280, 720);
+    resize(qMin(1440, qMax(800, avail.width() - 32)),
+           qMin(880, qMax(540, avail.height() - 48)));
 
     m_tabs = new QTabWidget(this);
+    m_tabs->setUsesScrollButtons(true);
+    m_tabs->setElideMode(Qt::ElideNone);
     m_projectTab = new ProjectSettingsWidget(&m_bridge, m_tabs);
     m_mapTab = new MapEditorWidget(&m_bridge, m_tabs);
     m_dialogTab = new DialogEditorWidget(&m_bridge, m_tabs);
@@ -65,9 +79,15 @@ MainWindow::MainWindow(QString rootDir, QWidget* parent)
     m_explorerDock->setFeatures(QDockWidget::DockWidgetMovable | QDockWidget::DockWidgetClosable);
     m_explorer = new QTreeWidget(m_explorerDock);
     m_explorer->setHeaderLabel(QStringLiteral("Module Hierarchy"));
-    m_explorer->setMinimumWidth(250);
+    m_explorer->setMinimumWidth(150);
+    m_explorer->setContextMenuPolicy(Qt::CustomContextMenu);
     m_explorerDock->setWidget(m_explorer);
     addDockWidget(Qt::LeftDockWidgetArea, m_explorerDock);
+    if (avail.width() < 1120) {
+        m_explorerDock->hide();
+    } else {
+        resizeDocks({m_explorerDock}, {qMin(220, qMax(165, avail.width() / 6))}, Qt::Horizontal);
+    }
 
     m_watcher = new QFileSystemWatcher(this);
     connect(m_watcher, &QFileSystemWatcher::fileChanged, this, &MainWindow::onWatchedFileChanged);
@@ -133,6 +153,7 @@ MainWindow::MainWindow(QString rootDir, QWidget* parent)
     connect(&m_bridge, &CliBridge::historyChanged, this, &MainWindow::updateHistoryActions);
     connect(m_explorer, &QTreeWidget::itemActivated, this, &MainWindow::onExplorerItemActivated);
     connect(m_explorer, &QTreeWidget::itemClicked, this, &MainWindow::onExplorerItemActivated);
+    connect(m_explorer, &QTreeWidget::customContextMenuRequested, this, &MainWindow::onExplorerContextMenu);
 
     reloadAll();
     m_tabs->setCurrentWidget(m_mapTab);
@@ -158,6 +179,10 @@ void MainWindow::setupMenusAndToolbars()
     auto* actSaveAll = fileMenu->addAction(QStringLiteral("Save Project && Compile"));
     actSaveAll->setShortcut(QKeySequence(QStringLiteral("Ctrl+S")));
     fileMenu->addSeparator();
+    m_autoSaveAction = fileMenu->addAction(QStringLiteral("Live Auto-Save"));
+    m_autoSaveAction->setCheckable(true);
+    m_autoSaveAction->setChecked(true);
+    fileMenu->addSeparator();
     auto* actReload = fileMenu->addAction(QStringLiteral("Reload Workspace"));
     actReload->setShortcut(QKeySequence(QStringLiteral("F5")));
     fileMenu->addSeparator();
@@ -167,8 +192,13 @@ void MainWindow::setupMenusAndToolbars()
     connect(actNewProj, &QAction::triggered, this, &MainWindow::onRunProjectWizard);
     connect(actOpenProj, &QAction::triggered, this, &MainWindow::onOpenProjectFile);
     connect(actSaveAll, &QAction::triggered, this, &MainWindow::saveAll);
+    connect(m_autoSaveAction, &QAction::toggled, this, [this](bool on) {
+        m_viewTab->setAutoSaveEnabled(on);
+        m_scriptTab->setAutoSaveEnabled(on);
+        showStatus(on ? QStringLiteral("Live Auto-Save enabled.") : QStringLiteral("Live Auto-Save paused."));
+    });
     connect(actReload, &QAction::triggered, this, &MainWindow::reloadAll);
-    connect(actQuit, &QAction::triggered, qApp, &QApplication::quit);
+    connect(actQuit, &QAction::triggered, this, &MainWindow::close);
 
     // 2. Edit Menu
     auto* editMenu = mb->addMenu(QStringLiteral("Edit"));
@@ -178,17 +208,8 @@ void MainWindow::setupMenusAndToolbars()
     m_redoAction = editMenu->addAction(QStringLiteral("Redo"));
     m_redoAction->setShortcuts({QKeySequence::Redo, QKeySequence(QStringLiteral("Ctrl+Y"))});
     m_redoAction->setEnabled(false);
-    editMenu->addSeparator();
-    m_autoSaveAction = editMenu->addAction(QStringLiteral("Live Auto-Save"));
-    m_autoSaveAction->setCheckable(true);
-    m_autoSaveAction->setChecked(true);
     connect(m_undoAction, &QAction::triggered, this, &MainWindow::performUndo);
     connect(m_redoAction, &QAction::triggered, this, &MainWindow::performRedo);
-    connect(m_autoSaveAction, &QAction::toggled, this, [this](bool on) {
-        m_viewTab->setAutoSaveEnabled(on);
-        m_scriptTab->setAutoSaveEnabled(on);
-        showStatus(on ? QStringLiteral("Live Auto-Save enabled.") : QStringLiteral("Live Auto-Save paused."));
-    });
     editMenu->addSeparator();
     auto* actSearch = editMenu->addAction(QStringLiteral("Global Module Search..."));
     actSearch->setShortcut(QKeySequence(QStringLiteral("Ctrl+Shift+F")));
@@ -243,7 +264,7 @@ void MainWindow::setupMenusAndToolbars()
     auto* actRebuildKey = toolsMenu->addAction(QStringLiteral("Rebuild CHITIN.KEY Index"));
     auto* actOpenGimp = toolsMenu->addAction(QStringLiteral("Open Selected Asset in GIMP"));
     toolsMenu->addSeparator();
-    auto* actRebuildAllStarter = toolsMenu->addAction(QStringLiteral("Regenerate Starter Projects (build_dev_assets)"));
+    auto* actRebuildAllStarter = toolsMenu->addAction(QStringLiteral("Sync Project Manifests (build_dev_assets)"));
     connect(actValidate, &QAction::triggered, this, &MainWindow::onOpenValidator);
     connect(actCompileAll, &QAction::triggered, this, &MainWindow::compileAll);
     connect(actRebuildKey, &QAction::triggered, this, &MainWindow::rebuildKey);
@@ -285,31 +306,35 @@ void MainWindow::setupMenusAndToolbars()
     connect(actAbout, &QAction::triggered, this, &MainWindow::onAbout);
 
     // =========================================================================
-    // 2-Row Top Taskbar (Revamped Aurora Taskbar + Wizards & Quick Tools)
+    // Single Slim Top Toolbar (Project, Save/Undo, Dropdown Menus, Play Controls)
     // =========================================================================
     m_primaryToolbar = addToolBar(QStringLiteral("Module, Build && Play"));
     m_primaryToolbar->setMovable(false);
     m_primaryToolbar->setObjectName(QStringLiteral("PrimaryTaskbar"));
+    m_primaryToolbar->setIconSize(QSize(16, 16));
 
     m_primaryToolbar->addWidget(new QLabel(QStringLiteral(" Project: "), m_primaryToolbar));
     m_projectCombo = new QComboBox(m_primaryToolbar);
-    m_projectCombo->setMinimumWidth(215);
+    m_projectCombo->setMinimumWidth(115);
+    m_projectCombo->setMaximumWidth(185);
+    m_projectCombo->setSizeAdjustPolicy(QComboBox::AdjustToMinimumContentsLengthWithIcon);
     m_primaryToolbar->addWidget(m_projectCombo);
     connect(m_projectCombo, QOverload<int>::of(&QComboBox::currentIndexChanged), this, &MainWindow::onProjectComboChanged);
 
-    m_primaryToolbar->addAction(QStringLiteral("New Project"), this, &MainWindow::onRunProjectWizard);
-    m_primaryToolbar->addAction(QStringLiteral("Open .clproj"), this, &MainWindow::onOpenProjectFile);
-    m_primaryToolbar->addAction(QStringLiteral("Save All"), this, &MainWindow::saveAll);
+    auto* actToolbarSave = m_primaryToolbar->addAction(QStringLiteral("Save All"), this, &MainWindow::saveAll);
+    actToolbarSave->setToolTip(QStringLiteral("Save all modified editors, compile, and sync project (Ctrl+S)"));
     m_primaryToolbar->addAction(m_undoAction);
     m_primaryToolbar->addAction(m_redoAction);
-    m_primaryToolbar->addAction(m_autoSaveAction);
-    m_primaryToolbar->addAction(QStringLiteral("Project Settings"), this, [this]() { setActiveWorkspace(QStringLiteral("project")); });
-    m_primaryToolbar->addSeparator();
 
-    m_primaryToolbar->addAction(QStringLiteral("Compile All"), this, &MainWindow::compileAll);
-    m_primaryToolbar->addAction(QStringLiteral("Validate Module"), this, &MainWindow::onOpenValidator);
-    m_primaryToolbar->addAction(QStringLiteral("Global Search"), this, &MainWindow::onOpenGlobalSearch);
-    m_primaryToolbar->addAction(QStringLiteral("Open in GIMP"), this, [this]() {
+    // Compact Tools dropdown
+    auto* toolsBtn = new QToolButton(m_primaryToolbar);
+    toolsBtn->setText(QStringLiteral("Tools"));
+    toolsBtn->setPopupMode(QToolButton::InstantPopup);
+    auto* tbToolsMenu = new QMenu(toolsBtn);
+    tbToolsMenu->addAction(QStringLiteral("Compile All Scripts && Dialogs"), this, &MainWindow::compileAll);
+    tbToolsMenu->addAction(QStringLiteral("Validate Module..."), this, &MainWindow::onOpenValidator);
+    tbToolsMenu->addAction(QStringLiteral("Global Search..."), this, &MainWindow::onOpenGlobalSearch);
+    tbToolsMenu->addAction(QStringLiteral("Open Selected Asset in GIMP"), this, [this]() {
         const QString ast = m_assetTab->currentAsset();
         if (!ast.isEmpty()) {
             openInGimp(ast);
@@ -319,36 +344,55 @@ void MainWindow::setupMenusAndToolbars()
             showStatus(QStringLiteral("Select an asset or area first to open in GIMP."), true);
         }
     });
-    m_primaryToolbar->addSeparator();
+    tbToolsMenu->addSeparator();
+    tbToolsMenu->addAction(QStringLiteral("Rebuild CHITIN.KEY Index"), this, &MainWindow::rebuildKey);
+    tbToolsMenu->addAction(QStringLiteral("Reload All Workspace"), this, &MainWindow::reloadAll);
+    tbToolsMenu->addAction(m_explorerDock->toggleViewAction());
+    tbToolsMenu->addSeparator();
+    tbToolsMenu->addAction(QStringLiteral("Project Settings"), this, [this]() { setActiveWorkspace(QStringLiteral("project")); });
+    tbToolsMenu->addAction(QStringLiteral("User Guide (F1)"), this, &MainWindow::showHelpDialog);
+    toolsBtn->setMenu(tbToolsMenu);
+    m_primaryToolbar->addWidget(toolsBtn);
 
-    m_primaryToolbar->addWidget(new QLabel(QStringLiteral(" Play Mode: "), m_primaryToolbar));
+    // Compact Wizards dropdown
+    auto* wizBtn = new QToolButton(m_primaryToolbar);
+    wizBtn->setText(QStringLiteral("Wizards"));
+    wizBtn->setPopupMode(QToolButton::InstantPopup);
+    auto* tbWizMenu = new QMenu(wizBtn);
+    tbWizMenu->addAction(QStringLiteral("New Project Wizard..."), this, &MainWindow::onRunProjectWizard);
+    tbWizMenu->addAction(QStringLiteral("Open Project (.clproj)..."), this, &MainWindow::onOpenProjectFile);
+    tbWizMenu->addSeparator();
+    tbWizMenu->addAction(QStringLiteral("New Area Wizard..."), this, &MainWindow::onRunAreaWizard);
+    tbWizMenu->addAction(QStringLiteral("New NPC + Dialog + Script Wizard..."), this, &MainWindow::onRunNpcWizard);
+    tbWizMenu->addAction(QStringLiteral("New Dialog Tree Wizard..."), this, &MainWindow::onRunDialogWizard);
+    tbWizMenu->addAction(QStringLiteral("New Script Wizard..."), this, &MainWindow::onRunScriptWizard);
+    tbWizMenu->addAction(QStringLiteral("New Item / Store / Spell Wizard..."), this, &MainWindow::onRunBlueprintWizard);
+    wizBtn->setMenu(tbWizMenu);
+    m_primaryToolbar->addWidget(wizBtn);
+
+    auto* spacer = new QWidget(m_primaryToolbar);
+    spacer->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Preferred);
+    m_primaryToolbar->addWidget(spacer);
+
+    m_primaryToolbar->addWidget(new QLabel(QStringLiteral(" Play: "), m_primaryToolbar));
     m_playModeCombo = new QComboBox(m_primaryToolbar);
+    m_playModeCombo->setMaximumWidth(125);
     m_playModeCombo->addItem(QStringLiteral("Title Screen"), QStringLiteral("title"));
     m_playModeCombo->addItem(QStringLiteral("WORLD VIEW"), QStringLiteral("world"));
     m_playModeCombo->addItem(QStringLiteral("DIALOG VIEW"), QStringLiteral("dialog"));
     m_playModeCombo->addItem(QStringLiteral("Verify"), QStringLiteral("verify"));
     m_primaryToolbar->addWidget(m_playModeCombo);
 
-    m_runGemrbAction = m_primaryToolbar->addAction(QStringLiteral("Run GemRB"), this, [this]() { toggleGemRB(); });
-
-    // Row 2: Wizards & Frequently Used Tools
-    addToolBarBreak(Qt::TopToolBarArea);
-    m_wizardToolbar = addToolBar(QStringLiteral("Guided Wizards && Quick Tools"));
-    m_wizardToolbar->setMovable(false);
-    m_wizardToolbar->setObjectName(QStringLiteral("WizardTaskbar"));
-
-    m_wizardToolbar->addWidget(new QLabel(QStringLiteral(" Wizards: "), m_wizardToolbar));
-    m_wizardToolbar->addAction(QStringLiteral("Area Wizard"), this, &MainWindow::onRunAreaWizard);
-    m_wizardToolbar->addAction(QStringLiteral("NPC Wizard"), this, &MainWindow::onRunNpcWizard);
-    m_wizardToolbar->addAction(QStringLiteral("Dialog Wizard"), this, &MainWindow::onRunDialogWizard);
-    m_wizardToolbar->addAction(QStringLiteral("Script Wizard"), this, &MainWindow::onRunScriptWizard);
-    m_wizardToolbar->addAction(QStringLiteral("Item/Store/Spell Wizard"), this, &MainWindow::onRunBlueprintWizard);
-    m_wizardToolbar->addSeparator();
-
-    m_wizardToolbar->addAction(QStringLiteral("Rebuild Index"), this, &MainWindow::rebuildKey);
-    m_wizardToolbar->addAction(QStringLiteral("Reload All"), this, &MainWindow::reloadAll);
-    m_wizardToolbar->addSeparator();
-    m_wizardToolbar->addAction(QStringLiteral("User Guide"), this, &MainWindow::showHelpDialog);
+    m_playBtn = new QToolButton(m_primaryToolbar);
+    m_playBtn->setObjectName(QStringLiteral("PlayGemrbBtn"));
+    m_playBtn->setText(QStringLiteral("▶ Run GemRB"));
+    m_playBtn->setToolTip(QStringLiteral("Save edits and launch GemRB in selected Play Mode (Ctrl+R)"));
+    m_playBtn->setStyleSheet(QStringLiteral(
+        "QToolButton#PlayGemrbBtn { background-color: #266b43; color: #f2fff6; border: 1px solid #3ca167; "
+        "border-radius: 3px; padding: 3px 10px; font-weight: 600; }"
+        "QToolButton#PlayGemrbBtn:hover { background-color: #2f8553; }"));
+    connect(m_playBtn, &QToolButton::clicked, this, [this]() { toggleGemRB(); });
+    m_primaryToolbar->addWidget(m_playBtn);
 }
 
 void MainWindow::updateWindowTitleBar(const QString& projTitle, const QString& projPath)
@@ -397,6 +441,20 @@ void MainWindow::activateProjectFile(const QString& projPath)
 {
     if (projPath.isEmpty()) {
         return;
+    }
+    if (hasAnyUnsavedChanges()) {
+        const auto ans = QMessageBox::question(
+            this, QStringLiteral("Unsaved Changes"),
+            QStringLiteral("Save changes to the current project before switching?"),
+            QMessageBox::Save | QMessageBox::Discard | QMessageBox::Cancel,
+            QMessageBox::Save);
+        if (ans == QMessageBox::Cancel) {
+            refreshProjectSwitcher();
+            return;
+        }
+        if (ans == QMessageBox::Save) {
+            flushAllDirtyEditors(true);
+        }
     }
     QString err;
     const QJsonObject res = m_bridge.call(
@@ -511,11 +569,20 @@ void MainWindow::populateProjectExplorer()
     }
 
     const QJsonObject scrs = m_bridge.call(QStringLiteral("script_list"), {}, &err);
+    QMap<QString, QTreeWidgetItem*> scriptGroups;
     for (const auto& s : scrs[QStringLiteral("scripts")].toArray()) {
-        const QString lbl = s.toObject()[QStringLiteral("label")].toString();
-        auto* it = new QTreeWidgetItem(rootScripts, {lbl});
+        const QJsonObject obj = s.toObject();
+        const QString lbl = obj[QStringLiteral("label")].toString();
+        const QString grp = obj[QStringLiteral("group")].toString(QStringLiteral("Other Scripts"));
+        QTreeWidgetItem* grpItem = scriptGroups.value(grp, nullptr);
+        if (!grpItem) {
+            grpItem = new QTreeWidgetItem(rootScripts, {grp});
+            scriptGroups.insert(grp, grpItem);
+        }
+        auto* it = new QTreeWidgetItem(grpItem, {lbl});
         it->setData(0, Qt::UserRole, QStringLiteral("script"));
         it->setData(0, Qt::UserRole + 1, lbl);
+        it->setData(0, Qt::UserRole + 2, obj[QStringLiteral("path")].toString());
     }
 
     const QJsonObject asts = m_bridge.call(QStringLiteral("asset_list"), {}, &err);
@@ -531,6 +598,56 @@ void MainWindow::populateProjectExplorer()
     rootAreas->setExpanded(true);
     rootDlgs->setExpanded(true);
     rootCres->setExpanded(true);
+}
+
+void MainWindow::onExplorerContextMenu(const QPoint& pos)
+{
+    QTreeWidgetItem* item = m_explorer->itemAt(pos);
+    QMenu menu(this);
+    if (item) {
+        const QString kind = item->data(0, Qt::UserRole).toString();
+        const QString target = item->data(0, Qt::UserRole + 1).toString();
+        const QString txt = item->text(0);
+        if (!kind.isEmpty() && !target.isEmpty()) {
+            menu.addAction(QStringLiteral("Open %1").arg(target), this, [this, kind, target]() {
+                jumpToResource(kind, target);
+            });
+            if (kind == QStringLiteral("area") || kind == QStringLiteral("asset")) {
+                menu.addAction(QStringLiteral("Open in GIMP"), this, [this, target]() {
+                    openInGimp(target);
+                });
+            }
+            if (kind == QStringLiteral("script")) {
+                menu.addAction(QStringLiteral("Open & Compile Script"), this, [this, target]() {
+                    jumpToResource(QStringLiteral("script"), target);
+                    m_scriptTab->saveAndCompile();
+                });
+            }
+            menu.addAction(QStringLiteral("Copy Name"), this, [target]() {
+                if (auto* cb = QGuiApplication::clipboard()) {
+                    cb->setText(target);
+                }
+            });
+            menu.addSeparator();
+        } else if (txt == QStringLiteral("Areas")) {
+            menu.addAction(QStringLiteral("New Area Wizard..."), this, &MainWindow::onRunAreaWizard);
+        } else if (txt == QStringLiteral("Dialogs")) {
+            menu.addAction(QStringLiteral("New Dialog Tree Wizard..."), this, &MainWindow::onRunDialogWizard);
+        } else if (txt == QStringLiteral("Scripts")) {
+            menu.addAction(QStringLiteral("New Script Wizard..."), this, &MainWindow::onRunScriptWizard);
+        } else if (txt.contains(QStringLiteral("Creatures")) || txt.contains(QStringLiteral("Items"))
+                   || txt.contains(QStringLiteral("Spells")) || txt.contains(QStringLiteral("Stores"))) {
+            menu.addAction(QStringLiteral("New NPC + Dialog + Script Wizard..."), this, &MainWindow::onRunNpcWizard);
+            menu.addAction(QStringLiteral("New Item / Spell / Store Wizard..."), this, &MainWindow::onRunBlueprintWizard);
+        }
+    }
+    menu.addAction(QStringLiteral("Global Search..."), this, &MainWindow::onOpenGlobalSearch);
+    menu.addAction(QStringLiteral("Validate Module..."), this, &MainWindow::onOpenValidator);
+    menu.addSeparator();
+    menu.addAction(QStringLiteral("Expand All"), m_explorer, &QTreeWidget::expandAll);
+    menu.addAction(QStringLiteral("Collapse All"), m_explorer, &QTreeWidget::collapseAll);
+    menu.addAction(QStringLiteral("Refresh Explorer"), this, &MainWindow::populateProjectExplorer);
+    menu.exec(m_explorer->viewport()->mapToGlobal(pos));
 }
 
 void MainWindow::onExplorerItemActivated(QTreeWidgetItem* item, int)
@@ -667,14 +784,18 @@ void MainWindow::onWatchedFileChanged(const QString& path)
 
 void MainWindow::toggleGemRB(const QString& overrideMode)
 {
-    m_viewTab->flushPendingEdits();
-    m_scriptTab->flushPendingEdits();
     if (m_gemrbProc && m_gemrbProc->state() != QProcess::NotRunning) {
         m_gemrbProc->terminate();
-        m_runGemrbAction->setText(QStringLiteral("Run GemRB"));
+        m_playBtn->setText(QStringLiteral("▶ Run GemRB"));
+        m_playBtn->setStyleSheet(QStringLiteral(
+            "QToolButton#PlayGemrbBtn { background-color: #266b43; color: #f2fff6; border: 1px solid #3ca167; "
+            "border-radius: 3px; padding: 3px 10px; font-weight: 600; }"
+            "QToolButton#PlayGemrbBtn:hover { background-color: #2f8553; }"));
         showStatus(QStringLiteral("Stopped GemRB."));
         return;
     }
+    flushAllDirtyEditors(true);
+
     const QString mode = overrideMode.isEmpty()
         ? m_playModeCombo->currentData().toString()
         : overrideMode;
@@ -690,11 +811,19 @@ void MainWindow::toggleGemRB(const QString& overrideMode)
     m_gemrbProc->setWorkingDirectory(m_bridge.rootDir());
     connect(m_gemrbProc, QOverload<int, QProcess::ExitStatus>::of(&QProcess::finished),
             this, [this, mode](int code, QProcess::ExitStatus) {
-                m_runGemrbAction->setText(QStringLiteral("Run GemRB"));
+                m_playBtn->setText(QStringLiteral("▶ Run GemRB"));
+                m_playBtn->setStyleSheet(QStringLiteral(
+                    "QToolButton#PlayGemrbBtn { background-color: #266b43; color: #f2fff6; border: 1px solid #3ca167; "
+                    "border-radius: 3px; padding: 3px 10px; font-weight: 600; }"
+                    "QToolButton#PlayGemrbBtn:hover { background-color: #2f8553; }"));
                 showStatus(QStringLiteral("GemRB (%1) exited with code %2").arg(mode).arg(code), code != 0);
             });
     m_gemrbProc->start(QStringLiteral("/bin/bash"), args);
-    m_runGemrbAction->setText(QStringLiteral("Stop GemRB"));
+    m_playBtn->setText(QStringLiteral("■ Stop GemRB"));
+    m_playBtn->setStyleSheet(QStringLiteral(
+        "QToolButton#PlayGemrbBtn { background-color: #7c2d2d; color: #fff2f2; border: 1px solid #c25555; "
+        "border-radius: 3px; padding: 3px 10px; font-weight: 600; }"
+        "QToolButton#PlayGemrbBtn:hover { background-color: #963838; }"));
     showStatus(QStringLiteral("Launched GemRB in mode: %1").arg(mode));
 }
 
@@ -733,13 +862,73 @@ void MainWindow::compileAll()
     }
 }
 
+bool MainWindow::hasAnyUnsavedChanges() const
+{
+    return m_projectTab->hasUnsavedChanges()
+        || m_mapTab->hasUnsavedChanges()
+        || m_dialogTab->hasUnsavedChanges()
+        || m_scriptTab->hasUnsavedChanges()
+        || m_bpTab->hasUnsavedChanges()
+        || m_viewTab->hasUnsavedChanges();
+}
+
+bool MainWindow::flushAllDirtyEditors(bool syncAndKey)
+{
+    if (QWidget* fw = QApplication::focusWidget()) {
+        fw->clearFocus();
+    }
+    bool allOk = true;
+    allOk &= m_projectTab->saveIfDirty();
+    allOk &= m_viewTab->saveIfDirty();
+    allOk &= m_scriptTab->saveIfDirty();
+    allOk &= m_mapTab->saveIfDirty();
+    allOk &= m_dialogTab->saveIfDirty();
+    allOk &= m_bpTab->saveIfDirty();
+
+    if (syncAndKey) {
+        QString syncErr;
+        m_bridge.call(QStringLiteral("project_sync"), {}, &syncErr);
+        if (!syncErr.isEmpty()) {
+            showStatus(syncErr, true);
+            allOk = false;
+        }
+        rebuildKey();
+    }
+    return allOk;
+}
+
 void MainWindow::saveAll()
 {
+    const bool ok = flushAllDirtyEditors(true);
+    populateProjectExplorer();
+    refreshProjectSwitcher();
+    if (ok) {
+        showStatus(QStringLiteral("Saved all modified modules, rebuilt chitin.key, and synced project."));
+    }
+}
+
+void MainWindow::closeEvent(QCloseEvent* event)
+{
+    if (QWidget* fw = QApplication::focusWidget()) {
+        fw->clearFocus();
+    }
     m_viewTab->flushPendingEdits();
     m_scriptTab->flushPendingEdits();
-    m_projectTab->saveProject();
-    rebuildKey();
-    reloadAll();
+    if (hasAnyUnsavedChanges()) {
+        const auto ans = QMessageBox::question(
+            this, QStringLiteral("Unsaved Changes"),
+            QStringLiteral("You have unsaved changes. Save before exiting Chrome Tools?"),
+            QMessageBox::Save | QMessageBox::Discard | QMessageBox::Cancel,
+            QMessageBox::Save);
+        if (ans == QMessageBox::Cancel) {
+            event->ignore();
+            return;
+        }
+        if (ans == QMessageBox::Save) {
+            flushAllDirtyEditors(true);
+        }
+    }
+    event->accept();
 }
 
 void MainWindow::updateHistoryActions(const QJsonObject& hist)
@@ -748,13 +937,15 @@ void MainWindow::updateHistoryActions(const QJsonObject& hist)
         const bool canU = hist.value(QStringLiteral("can_undo")).toBool();
         const QString lblU = hist.value(QStringLiteral("undo_label")).toString();
         m_undoAction->setEnabled(canU);
-        m_undoAction->setText(canU && !lblU.isEmpty() ? QStringLiteral("Undo: %1").arg(lblU) : QStringLiteral("Undo"));
+        m_undoAction->setText(QStringLiteral("Undo"));
+        m_undoAction->setToolTip(canU && !lblU.isEmpty() ? QStringLiteral("Undo: %1 (Ctrl+Z)").arg(lblU) : QStringLiteral("Undo (Ctrl+Z)"));
     }
     if (m_redoAction) {
         const bool canR = hist.value(QStringLiteral("can_redo")).toBool();
         const QString lblR = hist.value(QStringLiteral("redo_label")).toString();
         m_redoAction->setEnabled(canR);
-        m_redoAction->setText(canR && !lblR.isEmpty() ? QStringLiteral("Redo: %1").arg(lblR) : QStringLiteral("Redo"));
+        m_redoAction->setText(QStringLiteral("Redo"));
+        m_redoAction->setToolTip(canR && !lblR.isEmpty() ? QStringLiteral("Redo: %1 (Ctrl+Y)").arg(lblR) : QStringLiteral("Redo (Ctrl+Y)"));
     }
 }
 
@@ -908,16 +1099,17 @@ void MainWindow::onOpenGlobalSearch()
 
 void MainWindow::onRebuildDevAssets()
 {
+    flushAllDirtyEditors(true);
     QProcess p;
     p.setWorkingDirectory(m_bridge.rootDir());
-    p.start(QStringLiteral("python3"), {m_bridge.rootDir() + QStringLiteral("/tools/build_dev_assets.py"), QStringLiteral("--all-projects")});
+    p.start(QStringLiteral("python3"), {m_bridge.rootDir() + QStringLiteral("/tools/build_dev_assets.py"), QStringLiteral("--sync-projects")});
     if (!p.waitForFinished(45000) || p.exitCode() != 0) {
-        QMessageBox::warning(this, QStringLiteral("Starter Build Failed"),
+        QMessageBox::warning(this, QStringLiteral("Manifest Sync Failed"),
                              QString::fromUtf8(p.readAllStandardError()));
         return;
     }
     reloadAll();
-    showStatus(QStringLiteral("Regenerated all starter projects (blank_template, myfirstgame, scl)."));
+    showStatus(QStringLiteral("Synced project manifests & assets cleanly via build_dev_assets.py."));
 }
 
 void MainWindow::onOpenDoxygenDocs()

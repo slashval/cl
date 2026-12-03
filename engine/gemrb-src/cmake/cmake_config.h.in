@@ -1,0 +1,32 @@
+// SPDX-FileCopyrightText: 2008 Contributors to the GemRB project <https://gemrb.org>
+//
+// SPDX-License-Identifier: GPL-2.0-or-later
+
+#ifndef CONFIG_H
+#define CONFIG_H
+
+// automatically generated file from cmake!
+
+#cmakedefine HAVE_REALPATH 1
+#cmakedefine HAVE_FORBIDDEN_OBJECT_TO_FUNCTION_CAST 1
+#cmakedefine HAVE_MEMALIGN 1
+#cmakedefine HAVE_ALIGNED_MALLOC 1
+#cmakedefine HAVE_POSIX_MEMALIGN 1
+#cmakedefine PLUGIN_DIR "${PLUGIN_DIR}"
+#cmakedefine DATA_DIR "${DATA_DIR}"
+#cmakedefine SYSCONF_DIR "${SYSCONF_DIR}"
+#cmakedefine FONTS_DIR "${FONTS_DIR}"
+#cmakedefine OPENGL_BACKEND ${OPENGL_BACKEND}
+#cmakedefine NOFPSLIMIT ${NOFPSLIMIT}
+#cmakedefine HAVE_UNISTD_H 1
+#cmakedefine HAVE_LANGINFO_H 1
+#cmakedefine HAVE_DLFCN_H 1
+#cmakedefine HAVE_OPENAL_EFX_H 1
+#cmakedefine RPI 1
+#cmakedefine HAVE_MMAP ${HAVE_MMAP}
+#cmakedefine SUPPORTS_MEMSTREAM ${SUPPORTS_MEMSTREAM}
+#cmakedefine BAKE_ICON 1
+#cmakedefine HAVE_ATTRIBUTE_UNUSED
+#cmakedefine HAVE_ATTRIBUTE_WARN_UNUSED_RESULT
+#cmakedefine HAVE_ATTRIBUTE_FLAG_ENUM
+#endif

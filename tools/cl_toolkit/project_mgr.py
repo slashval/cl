@@ -480,41 +480,84 @@ def load_project(proj_path=None):
         return json.load(f), p
 
 
-def sync_runtime_back_to_project(proj_path):
+def _file_sha1(path):
+    import hashlib
+    h = hashlib.sha1()
+    with open(path, "rb") as f:
+        while True:
+            chunk = f.read(65536)
+            if not chunk:
+                break
+            h.update(chunk)
+    return h.hexdigest()
+
+
+def sync_runtime_back_to_project(proj_path=None):
     """Save current game/override & game/dialog.tlk changes back to projects/<id>/."""
-    if not proj_path or not os.path.exists(proj_path):
+    p = proj_path or get_active_project_path()
+    if not p or not os.path.exists(p):
         return
-    with open(proj_path, "r", encoding="utf-8") as f:
+    with open(p, "r", encoding="utf-8") as f:
         data = json.load(f)
-    proj_id = data.get("id") or os.path.splitext(os.path.basename(proj_path))[0]
+    proj_id = data.get("id") or os.path.splitext(os.path.basename(p))[0]
     proj_dir = os.path.join(PROJECTS_DIR, proj_id)
     proj_ovr = os.path.join(proj_dir, "override")
     os.makedirs(proj_ovr, exist_ok=True)
     os.makedirs(os.path.join(proj_ovr, "source"), exist_ok=True)
 
     base_ovr = os.path.join(ENGINE_BASE_DIR, "override")
-    base_names = set(os.listdir(base_ovr)) if os.path.isdir(base_ovr) else set()
-
-    for fn in os.listdir(OVERRIDE_DIR):
-        src = os.path.join(OVERRIDE_DIR, fn)
-        if fn in ("work_gfx", "project_config.json"):
-            continue
-        if fn == "source" and os.path.isdir(src):
-            for sfn in os.listdir(src):
-                sp = os.path.join(src, sfn)
-                if os.path.isfile(sp):
-                    shutil.copy2(sp, os.path.join(proj_ovr, "source", sfn))
-            continue
-        if os.path.isfile(src):
+    base_hashes = {}
+    if os.path.isdir(base_ovr):
+        for fn in os.listdir(base_ovr):
             bp = os.path.join(base_ovr, fn)
-            if fn not in base_names or os.path.getsize(src) != os.path.getsize(bp):
-                shutil.copy2(src, os.path.join(proj_ovr, fn))
+            if os.path.isfile(bp):
+                base_hashes[fn] = _file_sha1(bp)
+
+    if os.path.isdir(OVERRIDE_DIR):
+        runtime_files = set()
+        for fn in os.listdir(OVERRIDE_DIR):
+            src = os.path.join(OVERRIDE_DIR, fn)
+            if fn in ("work_gfx", "project_config.json"):
+                continue
+            if fn == "source" and os.path.isdir(src):
+                src_files = set()
+                for sfn in os.listdir(src):
+                    sp = os.path.join(src, sfn)
+                    if os.path.isfile(sp):
+                        src_files.add(sfn)
+                        shutil.copy2(sp, os.path.join(proj_ovr, "source", sfn))
+                proj_src = os.path.join(proj_ovr, "source")
+                for existing in os.listdir(proj_src):
+                    if existing not in src_files and os.path.isfile(os.path.join(proj_src, existing)):
+                        os.remove(os.path.join(proj_src, existing))
+                continue
+            if os.path.isfile(src):
+                runtime_files.add(fn)
+                dst = os.path.join(proj_ovr, fn)
+                if fn not in base_hashes or _file_sha1(src) != base_hashes[fn]:
+                    shutil.copy2(src, dst)
+                elif os.path.exists(dst):
+                    os.remove(dst)
+
+        for fn in os.listdir(proj_ovr):
+            fp = os.path.join(proj_ovr, fn)
+            if os.path.isfile(fp) and fn not in runtime_files:
+                os.remove(fp)
 
     if os.path.exists(TLK_PATH):
         shutil.copy2(TLK_PATH, os.path.join(proj_dir, "dialog.tlk"))
 
 
-def save_project(data, proj_path=None, sync_assets=True, activate=True):
+def sync_if_active_project():
+    """Flush runtime override/TLK changes back to whichever project is currently active."""
+    p = get_active_project_path()
+    if p and os.path.exists(p):
+        sync_runtime_back_to_project(p)
+        return p
+    return None
+
+
+def save_project(data, proj_path=None, sync_assets=True, activate=True, update_start_tables=True):
     p = proj_path or get_active_project_path()
     if not p:
         proj_id = data.get("id", "custom_mod")
@@ -534,7 +577,7 @@ def save_project(data, proj_path=None, sync_assets=True, activate=True):
         with open(ACTIVE_PROJ_FILE, "w", encoding="utf-8") as f:
             f.write(p)
         eng = data.get("engine", {})
-        if eng.get("start_area"):
+        if update_start_tables and eng.get("start_area"):
             _write_area_startup_tables(OVERRIDE_DIR, eng["start_area"], eng.get("start_x", 400), eng.get("start_y", 400))
         rebuild_key()
     return p

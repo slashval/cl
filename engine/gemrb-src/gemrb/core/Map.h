@@ -1,0 +1,646 @@
+// SPDX-FileCopyrightText: 2003 Contributors to the GemRB project <https://gemrb.org>
+//
+// SPDX-License-Identifier: GPL-2.0-or-later
+
+#ifndef MAP_H
+#define MAP_H
+
+#include "exports.h"
+#include "versions.h"
+
+#include "AreaAnimation.h"
+#include "Bitmap.h"
+#include "FogRenderer.h"
+#include "MapReverb.h"
+#include "PathFinder.h"
+#include "PathFinderScheduler.h"
+#include "Polygon.h"
+#include "TableMgr.h"
+#include "TileProps.h"
+#include "TraversabilityCache.h"
+#include "WorldMap.h"
+
+#include "Scriptable/Scriptable.h"
+#include "Video/Video.h"
+
+#include <unordered_map>
+
+namespace GemRB {
+
+class Actor;
+class Ambient;
+class Animation;
+class Container;
+class CREItem;
+class Door;
+class InfoPoint;
+class IniSpawn;
+class Movable;
+class Palette;
+class Particles;
+class Projectile;
+class ScriptedAnimation;
+class TileMap;
+class VEFObject;
+
+//distance of actors from spawn point
+#define SPAWN_RANGE 400
+
+//spawn flags
+#define SPF_NOSPAWN 0x0001 //if set don't span if WAIT is set
+#define SPF_ONCE    0x0002 //only spawn a single time
+#define SPF_WAIT    0x0004 //spawn temporarily disabled
+#define SPF_BGT     0x0008 // bgt v1.21 adjusted bg1 spawns to bg2 mode
+
+//area flags (pst uses them only for resting purposes!)
+#define AF_NOSAVE    1
+#define AF_TUTORIAL  2 // pst: "You cannot rest here."
+#define AF_DEADMAGIC 4 // pst: "You cannot rest right now.", TODO iwd2: LOCKBATTLEMUSIC in areaflag.ids
+//                        6 // pst: "You must obtain permission to rest here."
+#define AF_DREAM 8 // unused in pst
+/* TODO: implement these EE bits (plus PST:EE merged both worlds, bleargh)
+#define AF_NOFATALITY    16 // Player1 death does not end the game
+#define AF_NOREST        32 // Resting not allowed
+#define AF_NOTRAVEL      64 // Travel not allowed
+*/
+
+enum MapEnv : ieWord {
+	AT_UNINITIALIZED = 0,
+	AT_OUTDOOR = 1,
+	AT_DAYNIGHT = 2,
+	AT_WEATHER = 4,
+	AT_CITY = 8,
+	AT_FOREST = 0x10,
+	AT_DUNGEON = 0x20,
+	AT_EXTENDED_NIGHT = 0x40,
+	AT_CAN_REST_INDOORS = 0x80,
+	AT_PST_DAYNIGHT = 0x400
+};
+
+// Song types, index in ARE song section (hardcoded and in musics.ids for scripts (iwd))
+enum class AreaSong {
+	Day,
+	Night,
+	BattleWin,
+	Battle,
+	BattleLose,
+	Misc0,
+	Misc1,
+	Misc2,
+	Misc3,
+	Misc4,
+
+	Invalid = 0xffff
+};
+
+//creature area flags
+#define AF_CRE_NOT_LOADED 1
+#define AF_NAME_OVERRIDE  8
+//same flags in IWD2
+#define AF_SEEN_PARTY   2
+#define AF_INVULNERABLE 4
+#define AF_ENABLED      8
+
+//direction flags (used in AreaLinks)
+#define ADIRF_NORTH  0x01
+#define ADIRF_EAST   0x02
+#define ADIRF_SOUTH  0x04
+#define ADIRF_WEST   0x08
+#define ADIRF_CENTER 0x10 //not in the original engine
+
+//getline flags
+#define GL_NORMAL  0
+#define GL_PASS    1
+#define GL_REBOUND 2
+
+//sparkle types
+#define SPARKLE_PUFF      1
+#define SPARKLE_EXPLOSION 2 //not in the original engine
+#define SPARKLE_SHOWER    3
+
+//in areas 10 is a magic number for resref counts
+#define MAX_RESCOUNT 10
+
+struct RestHeaderType {
+	// we ignore 32 bytes for the unused name
+	ieStrRef Strref[MAX_RESCOUNT];
+	ResRef CreResRef[MAX_RESCOUNT];
+	ieWord CreatureNum;
+	ieWord Difficulty;
+	ieDword Duration; // spawn duration, lifespan — useless, since they spawn on top of you
+	ieWord RandomWalkDistance; // random walk distance, hunting range
+	ieWord FollowDistance; // other walk distance, follow range, (currently) unused
+	ieWord Maximum;
+	ieWord Enabled;
+	ieWord DayChance;
+	ieWord NightChance;
+	// some more unused space
+};
+
+struct Entrance {
+	ieVariable Name;
+	Point Pos;
+	ieWord Face;
+	std::array<ieByte, 66> IgnoredGarbage {};
+};
+
+class GEM_EXPORT MapNote {
+public:
+	// FIXME: things can get messed up by exposing these (specifically strref and text)
+	ieStrRef strref = ieStrRef::INVALID;
+	ieWord color;
+	String text;
+	Point Pos;
+	bool readonly;
+	std::array<ieDword, 5> unknowns {};
+
+	MapNote(String txt, ieWord c, bool readonly, const std::array<ieDword, 5>& garbage);
+	MapNote(ieStrRef ref, ieWord c, bool readonly);
+
+	const Color& GetColor() const;
+};
+
+class Spawn {
+public:
+	ieVariable Name {};
+	Point Pos;
+	std::vector<ResRef> Creatures;
+	ieWord Difficulty = 0;
+	ieWord Frequency = 0;
+	ieWord Method = 0;
+	ieDword sduration = 0; //spawn duration
+	ieWord rwdist = 0;
+	ieWord owdist = 0; //maximum walk distances
+	ieWord Maximum = 0;
+	ieWord Enabled = 0;
+	ieDword appearance = 0;
+	ieWord DayChance = 0;
+	ieWord NightChance = 0;
+	ieDword NextSpawn = 0;
+	// TODO: EE added several extra fields: Spawn frequency (another?), Countdown, Spawn weights for all Creatures
+	// only bg1ee uses or used it — it's not so common and some fields clearly have garbage,
+	// so perhaps this was abandoned
+};
+
+class SpawnGroup {
+	std::vector<ResRef> ResRefs;
+	int level;
+
+public:
+	SpawnGroup(std::vector<ResRef>&& resrefs, int level) noexcept
+		: ResRefs(std::move(resrefs)), level(level)
+	{}
+
+	size_t Count() const noexcept
+	{
+		return ResRefs.size();
+	}
+
+	int Level() const noexcept
+	{
+		return level;
+	}
+
+	const ResRef& operator[](size_t i) const
+	{
+		return ResRefs[i];
+	}
+};
+
+enum class AnimationObjectType {
+	AREA,
+	SCRIPTED,
+	ACTOR,
+	SPARK,
+	PROJECTILE,
+	PILE
+};
+
+//priorities when handling actors, we really ignore the third one
+enum class Priority : uint8_t {
+	RunScripts, // run scripts and display
+	Display, // only draw
+	Ignore, // also queue count
+
+	count
+};
+
+enum MAP_DEBUG_FLAGS : uint32_t {
+	DEBUG_SHOW_INFOPOINTS = 0x01,
+	DEBUG_SHOW_CONTAINERS = 0x02,
+	DEBUG_SHOW_DOORS = 0x04,
+	DEBUG_SHOW_DOORS_SECRET = 0x08,
+	DEBUG_SHOW_DOORS_DISABLED = 0x10,
+	DEBUG_SHOW_DOORS_ALL = (DEBUG_SHOW_DOORS | DEBUG_SHOW_DOORS_SECRET | DEBUG_SHOW_DOORS_DISABLED),
+	DEBUG_SHOW_SEARCHMAP = 0x20,
+	DEBUG_SHOW_MATERIALMAP = 0x40,
+	DEBUG_SHOW_HEIGHTMAP = 0x80,
+	DEBUG_SHOW_LIGHTMAP = 0x0100,
+	DEBUG_SHOW_MAPS_ALL = (DEBUG_SHOW_LIGHTMAP | DEBUG_SHOW_HEIGHTMAP | DEBUG_SHOW_MATERIALMAP | DEBUG_SHOW_SEARCHMAP),
+	DEBUG_SHOW_WALLS = 0x0200,
+	DEBUG_SHOW_WALLS_ANIM_COVER = 0x0400,
+	DEBUG_SHOW_WALLS_ALL = (DEBUG_SHOW_WALLS | DEBUG_SHOW_WALLS_ANIM_COVER),
+	DEBUG_SHOW_FOG_UNEXPLORED = 0x0800,
+	DEBUG_SHOW_FOG_INVISIBLE = 0x1000,
+	DEBUG_SHOW_FOG_ALL = (DEBUG_SHOW_FOG_UNEXPLORED | DEBUG_SHOW_FOG_INVISIBLE),
+};
+
+struct TrackingData {
+	ResRef areaName;
+	ieStrRef text = ieStrRef::INVALID;
+	bool enabled = false;
+	int difficulty = 0;
+};
+
+using aniIterator = std::list<AreaAnimation>::iterator;
+using scaIterator = std::list<std::unique_ptr<VEFObject>>::iterator;
+using proIterator = std::list<std::unique_ptr<Projectile>>::const_iterator;
+using spaIterator = std::list<Particles*>::const_iterator;
+static const Size ZeroSize;
+
+/**
+ * Map - Game area containing terrain, actors, objects, and providing pathfinding API
+ *
+ * RESPONSIBILITIES:
+ * - Owns terrain data (tileProps), the actor list and the traversability cache
+ * - Manages actors, containers, animations, projectiles, ambients, etc.
+ * - Provides a high-level pathfinding API that delegates to PathFinder's static methods
+ * - Maintains fog of war and exploration state
+ *
+ * PATHFINDING ARCHITECTURE - three pieces, and Map is only one of them:
+ * - Map owns the data (tileProps, actors, traversability cache) and wraps PathFinder in thin
+ *   convenience methods.
+ * - PathFinder is pure algorithm: static, stateless, no Map dependency. It works from whatever
+ *   terrain and actor data it is handed, which is what lets a worker thread run it on a snapshot.
+ * - PathFinderScheduler owns the worker threads and the request queues.
+ *
+ * Map does not talk to the scheduler; requests are issued by Movable::ScheduleFindPath(). Map's
+ * role towards it is as the data source: once a frame PathFinderScheduler::Sync() calls
+ * UpdateTraversabilityCache() and copies this map's tileprops and actor data into the snapshots
+ * the workers read, so no worker ever dereferences a Map or an Actor.
+ */
+class GEM_EXPORT Map : public Scriptable {
+public:
+	TileMap* TMap;
+	TileProps tileProps;
+
+	Holder<Sprite2D> SmallMap;
+	IniSpawn* INISpawn = nullptr;
+	ieDword AreaFlags = 0;
+	MapEnv AreaType = AT_UNINITIALIZED;
+	ieWord Rain = 0;
+	ieWord Snow = 0;
+	ieWord Fog = 0;
+	ieWord Lightning = 0;
+	Bitmap ExploredBitmap;
+	Bitmap VisibleBitmap;
+	AREVersion version = AREVersion::V1_0;
+	ResRef WEDResRef;
+	bool MasterArea;
+	//this is set by the importer (not stored in the file)
+	bool DayNight = false;
+	//movies for day/night (only in ToB)
+	ResRef Dream[2];
+	Holder<Sprite2D> Background = nullptr;
+	ieDword BgDuration = 0;
+	ieDword LastGoCloser = 0;
+	ieDword LastSaveTime = 0; // used only to preserve the timestamp in resave tests
+
+private:
+	uint32_t debugFlags = 0;
+	TrackingData tracking;
+
+	std::list<AreaAnimation> animations;
+	std::vector<Actor*> actors;
+	std::vector<WallPolygonGroup> wallGroups;
+	std::list<std::unique_ptr<VEFObject>> vvcCells;
+	std::list<std::unique_ptr<Projectile>> projectiles;
+	std::list<Particles*> particles;
+	std::vector<Entrance*> entrances;
+	std::vector<Ambient*> ambients;
+	std::vector<MapNote> mapnotes;
+	std::vector<Spawn*> spawns;
+	std::vector<Actor*> queue[int(Priority::Ignore)];
+	EnumArray<Priority, unsigned int> lastActorCount;
+	bool hostilesVisible = false;
+
+	friend class TraversabilityCache;
+	TraversabilityCache traversabilityCache;
+
+	VideoBufferPtr wallStencil = nullptr;
+	Region stencilViewport;
+
+	std::unordered_map<const void*, std::pair<VideoBufferPtr, Region>> objectStencils;
+
+	class MapReverb {
+	public:
+		using id_t = ieDword;
+
+		MapReverb(MapEnv env, id_t reverbID);
+		MapReverb(MapEnv env, const ResRef& mapref);
+
+		MapReverbProperties properties;
+
+	private:
+		using profile_t = uint8_t;
+		profile_t loadProperties(const AutoTable& reverbs, id_t reverbIdx);
+		static id_t obtainProfile(const ResRef& mapref);
+	};
+
+	std::unique_ptr<MapReverb> reverb;
+	MapReverb::id_t reverbID = EFX_PROFILE_REVERB_INVALID;
+
+	struct MainAmbients {
+		// used in bg1, set for a few copied areas in bg2 (but no files!)
+		// everyone else uses the normal ARE ambients instead
+		ResRef Ambient1;
+		ResRef Ambient2; // except for one case, all Ambient2 are longer versions
+		ieDword AmbientVol = 0;
+	};
+
+	MainAmbients dayAmbients;
+	MainAmbients nightAmbients;
+
+	friend class AREImporter;
+
+public:
+	Map(TileMap* tm, TileProps tileProps, Holder<Sprite2D> sm);
+	~Map(void) override;
+
+	/** prints useful information on console */
+	std::string dump() const override { return dump(false); };
+	std::string dump(bool show_actors) const;
+	TileMap* GetTileMap() const { return TMap; }
+	/* gets the signal of daylight changes */
+	bool ChangeMap(bool day_or_night);
+	void SeeSpellCast(Scriptable* caster, ieDword spell) const;
+	void SetTileMapProps(TileProps props);
+	void AutoLockDoors() const;
+	void UpdateScripts();
+	bool UpdateTraversabilityCache();
+	TraversabilityCache::Data_t& GetTraversabilityCacheData();
+	ResRef ResolveTerrainSound(const ResRef& sound, const Point& pos) const;
+	void DoStepForActor(Actor* actor, ieDword time) const;
+	void UpdateEffects();
+	void UpdateProjectiles();
+	/* removes empty heaps and returns total itemcount */
+	int ConsolidateContainers();
+	/* transfers all ever visible piles (loose items) to the specified position */
+	void MoveVisibleGroundPiles(const Point& Pos);
+
+	void DrawMap(const Region& viewport, FogRenderer& fogRenderer, uint32_t debugFlags);
+	void PlayAreaSong(AreaSong SongType, bool restart = true, bool hard = false) const;
+	void AddAnimation(const AreaAnimation& anim);
+	aniIterator GetFirstAnimation() { return animations.begin(); }
+	std::list<AreaAnimation>::const_iterator GetFirstAnimation() const { return animations.begin(); }
+	AreaAnimation* GetNextAnimation(aniIterator& iter) const
+	{
+		if (iter == animations.end()) {
+			return NULL;
+		}
+		return &*iter++;
+	}
+	const AreaAnimation* GetNextAnimation(std::list<AreaAnimation>::const_iterator& iter) const
+	{
+		if (iter == animations.end()) {
+			return nullptr;
+		}
+		return &*iter++;
+	}
+
+	AreaAnimation* GetAnimation(const ieVariable& Name);
+	size_t GetAnimationCount() const { return animations.size(); }
+
+	void SetWallGroups(std::vector<WallPolygonGroup>&& walls)
+	{
+		wallGroups = std::move(walls);
+	}
+	void ResetStencilViewport()
+	{
+		stencilViewport = Region();
+	}
+	bool BehindWall(const Point&, const Region&) const;
+	void Shout(const Actor* actor, int shoutID, bool global) const;
+	void ActorSpottedByPlayer(const Actor* actor) const;
+	bool HandleAutopauseForVisible(Actor* actor, bool) const;
+	void InitActors();
+	void MarkVisited(const Actor* actor) const;
+	void AddActor(Actor* actor, bool init);
+	//counts the summons already in the area
+	int CountSummons(ieDword flag, ieDword sex) const;
+	//returns true if an enemy is near P (used in resting/saving)
+	bool AnyEnemyNearPoint(const Point& p) const;
+
+	ResRef GetScriptRef() const { return GetScriptName(); }
+
+	int GetHeight(const NavmapPoint& p) const;
+	Color GetLighting(const NavmapPoint& p) const;
+
+	Scriptable* GetScriptableByGlobalID(ieDword objectID);
+	Door* GetDoorByGlobalID(ieDword objectID) const;
+	Container* GetContainerByGlobalID(ieDword objectID) const;
+	InfoPoint* GetInfoPointByGlobalID(ieDword objectID) const;
+	Actor* GetActorByGlobalID(ieDword objectID) const;
+	Actor* GetActorInRadius(const Point& p, int flags, unsigned int radius, const Scriptable* checker = nullptr) const;
+	std::vector<Actor*> GetAllActorsInRadius(const Point& p, int flags, unsigned int radius, const Scriptable* see = NULL) const;
+	const std::vector<Actor*>& GetAllActors() const { return actors; }
+	std::vector<Actor*> GetActorsInRect(const Region& rgn, int excludeFlags) const;
+	Actor* GetActor(const ieVariable& Name, int flags) const;
+	Actor* GetActor(int i, bool any) const;
+	Actor* GetActor(const Point& p, int flags, const Movable* checker = NULL) const;
+	Scriptable* GetScriptable(const Point& p, int flags, const Movable* checker = nullptr) const;
+	Scriptable* GetScriptableByDialog(const ResRef& resref) const;
+	std::vector<Scriptable*> GetScriptablesInRect(const Point& p, unsigned int radius) const;
+	Actor* GetItemByDialog(const ResRef& resref) const;
+	Actor* GetActorByResource(const ResRef& resref) const;
+	Actor* GetActorByScriptName(const ieVariable& name) const;
+	bool HasActor(const Actor* actor) const;
+	bool SpawnsAlive() const;
+	void RemoveActor(Actor* actor);
+	Actor* GetRandomEnemySeen(const Actor* origin) const;
+
+	int GetActorCount(bool any) const;
+	//fix actors position if required
+	void JumpActors(bool jump);
+	//selects all selectable actors in the area
+	void SelectActors() const;
+	//if items == true, remove noncritical items from ground piles too
+	void PurgeArea(bool items);
+
+	std::array<ieDword, MAX_RESCOUNT> SongList {};
+	RestHeaderType RestHeader {};
+	int AreaDifficulty = 0;
+	ieDword origAreaDiff = 0;
+
+	//count of all projectiles that are saved
+	size_t GetProjectileCount(proIterator& iter) const;
+	//get the next projectile
+	Projectile* GetNextProjectile(const proIterator& iter) const;
+	// checks whether a projectile is already present in the area
+	bool IsProjectileUnique(ieWord proType) const;
+	//count of unexploded projectiles that are saved
+	int GetTrapCount(proIterator& iter) const;
+	//get the next saved projectile
+	const Projectile* GetNextTrap(proIterator& iter, int flags = 0) const;
+	//add a projectile to the area
+	Projectile* AddProjectile(std::unique_ptr<Projectile> pro, const Point& source, ieDword actorID, bool fake);
+	Projectile* AddProjectile(std::unique_ptr<Projectile> pro, const Point& source, const Point& dest);
+
+	//returns the duration of a VVC cell set in the area (point may be set to empty)
+	ieDword HasVVCCell(const ResRef& resource, const Point& p) const;
+	void AddVVCell(std::unique_ptr<VEFObject> vvc);
+	void AddVVCell(std::unique_ptr<ScriptedAnimation> vvc);
+	bool CanFree() const;
+	int GetCursor(const Point& p) const;
+	//adds a sparkle puff of colour to a point in the area
+	//FragAnimID is an optional avatar animation ID (see avatars.2da) for
+	//fragment animation
+	void Sparkle(ieDword duration, ieDword color, ieDword type, const Point& pos, unsigned int FragAnimID = 0, int Zpos = 0);
+	//removes or fades the sparkle puff at a point
+	void FadeSparkle(const Point& pos, bool forced) const;
+
+	//entrances
+	void AddEntrance(const ieVariable& Name, const Point&, short Face);
+	Entrance* GetEntrance(const ieVariable& Name) const;
+	Entrance* GetEntrance(int i) const { return entrances[i]; }
+	int GetEntranceCount() const { return (int) entrances.size(); }
+
+	//containers
+	/* this function returns/creates a pile container at position */
+	Container* AddContainer(const ieVariable& Name, unsigned short Type,
+				const std::shared_ptr<Gem_Polygon>& outline);
+	Container* GetPile(const NavmapPoint& position);
+	void AddItemToLocation(const Point& position, CREItem* item);
+
+	Size GetSize() const;
+	void FillExplored(bool explored);
+	/* set one fog tile as visible. x, y are tile coordinates, true if uncovered something */
+	bool ExploreTile(const FogPoint&, bool fogOnly = false);
+	/* explore map from given point in map coordinates, true if uncovered something */
+	bool ExploreMapChunk(const SearchmapPoint& pos, int range, int los, bool updateSFXForVisibility = true);
+	void BlockSearchMapFor(const Movable* actor);
+	void ClearSearchMapFor(const Movable* actor);
+	/* update VisibleBitmap by resolving vision of all explore actors */
+	void UpdateFog();
+
+	// PATHFINDING API:
+	// Map provides high-level pathfinding API that delegates to PathFinder static methods.
+	// These methods handle Map-specific concerns (actor management, scheduling) and pass
+	// data (tileProps, actors) to PathFinder's pure algorithms.
+
+	// PATHFINDING API - Terrain queries, utils (thin wrappers to PathFinder):
+	PathMapFlags GetBlockedInRadius(const NavmapPoint&, unsigned int size, bool stopOnImpassable = true) const;
+	PathMapFlags GetBlocked(const NavmapPoint&) const;
+	PathMapFlags GetBlockedTile(const SearchmapPoint&) const;
+	bool IsVisibleLOS(const Point& s, const Point& d) const;
+	bool IsVisibleLOS(const SearchmapPoint& s, const SearchmapPoint& d) const;
+	bool IsWalkableTo(const Point& s, const Point& d, bool actorsAreBlocking, const Actor* caller) const;
+	bool IsWalkableTo(const SearchmapPoint& s, const SearchmapPoint& d, bool actorsAreBlocking, const Actor* caller) const;
+	void AdjustPosition(SearchmapPoint& goal, const Size& startingRadius = ZeroSize, int size = -1) const;
+	void AdjustPositionNavmap(Point& goal, const Size& radius = ZeroSize) const;
+	/* Finds straight path from s, length l and orientation o, f=1 passes wall, f=2 rebounds from wall*/
+	PathNode GetLineEnd(const Point& start, int steps, orient_t orient) const;
+	Path GetLinePath(const Point& start, const Point& dest, int speed, orient_t Orientation, int flags) const;
+
+	// PATHFINDING API - High-level pathfinding operations (may schedule async pathfinding):
+	void RunAway(const Point& s, const Point& d, int maxPathLength, bool backAway, Actor* caller);
+	/** Picks a random reachable destination within radius. Returns false and leaves outStep
+	 * untouched if the actor is too slow or is boxed in. */
+	bool RandomWalk(const Point& s, int size, int radius, const Actor* caller, PathNode& outStep) const;
+
+
+	bool AnyPCSeesEnemy() const;
+	bool IsVisible(const Point& p) const;
+	bool IsExplored(const Point& p) const;
+	/* returns edge direction of map boundary, only worldmap regions */
+	WMPDirection WhichEdge(const NavmapPoint& s) const;
+
+	//ambients
+	void SetAmbients(std::vector<Ambient*> ambient, MapReverb::id_t reverbID = EFX_PROFILE_REVERB_INVALID);
+	void SetupAmbients() const;
+	const std::vector<Ambient*>& GetAmbients() const { return ambients; };
+	const MapReverbProperties& GetReverbProperties() const;
+
+	//mapnotes
+	void AddMapNote(const Point& point, ieWord color, String text, bool readonly, const std::array<ieDword, 5>& unknowns);
+	void AddMapNote(const Point& point, ieWord color, ieStrRef strref, bool readonly = false);
+	void AddMapNote(const Point& point, MapNote note);
+	void RemoveMapNote(const Point& point);
+	const MapNote& GetMapNote(int i) const { return mapnotes[i]; }
+	const MapNote* MapNoteAtPoint(const Point& point, unsigned int radius) const;
+	unsigned int GetMapNoteCount() const { return (unsigned int) mapnotes.size(); }
+	//restheader
+	/* May spawn creature(s), returns the remaining number of (unrested) hours for interrupted rest */
+	int CheckRestInterruptsAndPassTime(const Point& pos, int hours, int day);
+	/* Spawns creature(s) in radius of position */
+	ScriptID SpawnCreature(const Point& pos, const ResRef& creResRef, const Size& radius = Size(), ieWord rwdist = 0, int* difficulty = nullptr, unsigned int* creCount = nullptr);
+
+	//spawns
+	void LoadIniSpawn();
+	Spawn* AddSpawn(const ieVariable& Name, const Point&, std::vector<ResRef>&& creatures);
+	Spawn* GetSpawn(int i) const { return spawns[i]; }
+	//returns spawn by name
+	Spawn* GetSpawn(const ieVariable& Name) const;
+	//returns spawn inside circle, checks for schedule and other
+	//conditions as well
+	Spawn* GetSpawnRadius(const Point& point, unsigned int radius) const;
+	unsigned int GetSpawnCount() const { return (unsigned int) spawns.size(); }
+	void TriggerSpawn(Spawn* spawn);
+
+	//move some or all players to a new area
+	void MoveToNewArea(const ResRef& area, const ieVariable& entrance, unsigned int direction, int EveryOne, Actor* actor) const;
+	bool HasWeather() const;
+	int GetWeather() const;
+	void ClearTrap(Actor* actor, ieDword InTrap) const;
+
+	//tracking stuff
+	void SetTrackString(ieStrRef strref, int flg, int difficulty);
+	//returns true if tracking failed
+	bool DisplayTrackString(const Actor* actor) const;
+
+	unsigned int GetLightLevel(const Point& Pos) const;
+
+	void SetBackground(const ResRef& bgResref, ieDword duration);
+
+private:
+	AreaAnimation* GetNextAreaAnimation(aniIterator& iter, ieDword gametime) const;
+	Particles* GetNextSpark(const spaIterator& iter) const;
+	VEFObject* GetNextScriptedAnimation(const scaIterator& iter) const;
+	Actor* GetNextActor(int& q, size_t& index) const;
+	Container* GetNextPile(size_t& index) const;
+
+	void RedrawScreenStencil(const Region& vp, const WallPolygonGroup& walls);
+	void DrawStencil(const VideoBufferPtr& stencilBuffer, const Region& vp, const WallPolygonGroup& walls) const;
+	WallPolygonSet WallsIntersectingRegion(Region, bool includeDisabled = false, const Point* loc = nullptr) const;
+
+	void SetDrawingStencilForObject(const void*, const Region&, const WallPolygonSet&, const Point& viewPortOrigin);
+	BlitFlags SetDrawingStencilForScriptable(const Scriptable*, const Region& viewPort);
+	BlitFlags SetDrawingStencilForAreaAnimation(const AreaAnimation*, const Region& viewPort);
+	BlitFlags SetDrawingStencilForScriptedAnimation(const ScriptedAnimation* anim, const Region& viewPort, int height);
+	BlitFlags SetDrawingStencilForProjectile(const Projectile* pro, const Region& viewPort);
+
+	void DrawDebugOverlay(const Region& vp, uint32_t dFlags) const;
+	void DrawPortal(const InfoPoint* ip, int enable);
+	void DrawHighlightables(const Region& viewport) const;
+	void DrawOverheadText() const;
+	void DrawWallPolygons(const Region& viewport) const;
+
+	Size FogMapSize() const;
+	bool FogTileUncovered(const Point& p, const Bitmap*) const;
+
+	void GenerateQueues();
+	void SortQueues();
+	Priority SetPriority(Actor* actor, bool& hostilesNew, ieDword gameTime) const;
+	//Actor* GetRoot(int priority, int &index);
+	void DeleteActor(size_t idx);
+	//actor uses travel region
+	void UseExit(Actor* pc, InfoPoint* ip);
+	//separated position adjustment, so their order could be randomised
+
+	void UpdateSpawns() const;
+	Projectile* AddProjectile(std::unique_ptr<Projectile> pro);
+};
+
+}
+
+#endif

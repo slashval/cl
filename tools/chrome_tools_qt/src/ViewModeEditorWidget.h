@@ -30,6 +30,8 @@ public:
     void refresh();
     void setAutoSaveEnabled(bool enabled);
     void flushPendingEdits();
+    bool hasUnsavedChanges() const { return m_dirty; }
+    bool saveIfDirty();
 
 protected:
     void resizeEvent(QResizeEvent* ev) override;
