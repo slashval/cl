@@ -8,6 +8,37 @@ if [[ -x "${ROOT_DIR}/chrome-sync" ]]; then
     "${ROOT_DIR}/chrome-sync" pull || echo "Warning: chrome-sync pull failed, launching editor anyway." >&2
 fi
 
+cat > "${ROOT_DIR}/GemRB.cfg" <<EOF
+# Supernatural: Chrome Lamented - GemRB Dev Configuration
+GameType = demo
+GameName = Supernatural: Chrome Lamented
+
+# Video
+Width = 800
+Height = 600
+Bpp = 32
+Fullscreen = 0
+TooltipDelay = 500
+
+# Audio
+AudioDriver = openal
+
+# Development shortcuts
+SkipIntroVideos = 1
+EnableCheatKeys = 1
+Logging = 1
+CaseSensitive = 1
+
+# Paths
+GamePath = ${ROOT_DIR}/game
+GemRBPath = ${ROOT_DIR}/gemrb_data
+GUIScriptsPath = ${ROOT_DIR}/gemrb_data
+PluginsPath = ${ROOT_DIR}/engine/build/gemrb/plugins
+SavePath = ${ROOT_DIR}/game/saves
+CachePath = ${ROOT_DIR}/game/cache
+CustomFontPath = ${ROOT_DIR}/game/override
+EOF
+
 if [[ ! -x "${BIN_PATH}" ]]; then
     echo "Chrome Tools Qt6 binary not found at ${BIN_PATH}" >&2
     echo "Build it with: cmake -G Ninja -S \"${ROOT_DIR}/tools/chrome_tools_qt\" -B \"${ROOT_DIR}/tools/chrome_tools_qt/build\" && ninja -C \"${ROOT_DIR}/tools/chrome_tools_qt/build\"" >&2
