@@ -4,6 +4,10 @@ set -euo pipefail
 ROOT_DIR="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")" && pwd)"
 BIN_PATH="${ROOT_DIR}/tools/chrome_tools_qt/build/chrome-tools-qt"
 
+if [[ -x "${ROOT_DIR}/chrome-sync" ]]; then
+    "${ROOT_DIR}/chrome-sync" pull || echo "Warning: chrome-sync pull failed, launching editor anyway." >&2
+fi
+
 if [[ ! -x "${BIN_PATH}" ]]; then
     echo "Chrome Tools Qt6 binary not found at ${BIN_PATH}" >&2
     echo "Build it with: cmake -G Ninja -S \"${ROOT_DIR}/tools/chrome_tools_qt\" -B \"${ROOT_DIR}/tools/chrome_tools_qt/build\" && ninja -C \"${ROOT_DIR}/tools/chrome_tools_qt/build\"" >&2
