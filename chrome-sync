@@ -18,7 +18,13 @@ fi
 case "${MODE}" in
     pull)
         echo "Checking for updates from GitHub..."
-        git -C "${ROOT_DIR}" pull --ff-only
+        if ! git -C "${ROOT_DIR}" pull --ff-only; then
+            echo "Pull could not fast-forward cleanly. Check 'git status' or commit/push local project edits first." >&2
+            exit 1
+        fi
+        if command -v python3 >/dev/null 2>&1; then
+            PYTHONPATH="${ROOT_DIR}/tools" python3 -m cl_toolkit.project_mgr --sync-config >/dev/null || true
+        fi
         ;;
     push)
         MSG="${1:-Sync game projects and saves ($(date '+%Y-%m-%d %H:%M'))}"
@@ -32,8 +38,11 @@ case "${MODE}" in
         echo "Pushing to GitHub..."
         git -C "${ROOT_DIR}" push
         ;;
+    status)
+        git -C "${ROOT_DIR}" status -sb
+        ;;
     *)
-        echo "Usage: $0 {pull|push [commit message]}" >&2
+        echo "Usage: $0 {pull|push [commit message]|status}" >&2
         exit 1
         ;;
 esac

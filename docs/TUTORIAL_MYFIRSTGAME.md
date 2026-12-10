@@ -3,9 +3,9 @@
 **`projects/myfirstgame.clproj`** (*My First Game: Echoes of the Courtyard*) is a complete, playable-from-start-to-finish starter RPG demonstrating every Chrome Tools feature and Infinity Engine subsystem. Open it anytime from the Top Taskbar **Project Switcher** or run:
 
 ```bash
-cl-tool project activate /home/mem/Desktop/cl/projects/myfirstgame.clproj
-chrome-tools --project /home/mem/Desktop/cl/projects/myfirstgame.clproj
-/home/mem/Desktop/cl/run_dev.sh
+./cl-tool project activate projects/myfirstgame.clproj
+./chrome-tools --project projects/myfirstgame.clproj
+./run_dev.sh
 ```
 
 ---

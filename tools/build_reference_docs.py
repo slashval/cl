@@ -711,9 +711,9 @@ Chrome Tools replaces game-specific HUD hacks with two first-class modular play 
 **`projects/myfirstgame.clproj`** (*My First Game: Echoes of the Courtyard*) is a complete, playable-from-start-to-finish starter RPG demonstrating every Chrome Tools feature and Infinity Engine subsystem. Open it anytime from the Top Taskbar **Project Switcher** or run:
 
 ```bash
-cl-tool project activate /home/mem/Desktop/cl/projects/myfirstgame.clproj
-chrome-tools --project /home/mem/Desktop/cl/projects/myfirstgame.clproj
-/home/mem/Desktop/cl/run_dev.sh
+./cl-tool project activate projects/myfirstgame.clproj
+./chrome-tools --project projects/myfirstgame.clproj
+./run_dev.sh
 ```
 
 ---
@@ -857,7 +857,7 @@ All CLI commands operate on the currently active `.clproj` module:
 
 ```bash
 cl-tool project list
-cl-tool project activate /home/mem/Desktop/cl/projects/myfirstgame.clproj
+./cl-tool project activate projects/myfirstgame.clproj
 cl-tool project create mymod --title "My Custom RPG" --author "Me"
 cl-tool project validate
 cl-tool project search "signet"
@@ -884,10 +884,10 @@ A complete, cross-platform **Qt6 (`C++17`) Visual Toolset** (1:1 Aurora Toolset 
 ## Quick Start
 ```bash
 # Launch the Qt6 Visual Toolset (defaults to active project, or pass --project)
-chrome-tools --project /home/mem/Desktop/cl/projects/myfirstgame.clproj
+./chrome-tools --project projects/myfirstgame.clproj
 
 # Switch active project & play in GemRB
-cl-tool project activate /home/mem/Desktop/cl/projects/myfirstgame.clproj
+./cl-tool project activate projects/myfirstgame.clproj
 ./run_dev.sh
 ```
 

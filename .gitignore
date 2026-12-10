@@ -20,8 +20,9 @@ game/gemrb_console.txt
 game/gemrb_path.txt
 game/.undo_history/
 
-# Local runtime config & logs
+# Local runtime config, active selection & logs
 GemRB.cfg
+projects/.active_project
 *.log
 *.tmp
 *.bak

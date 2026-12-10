@@ -8,7 +8,7 @@ All CLI commands operate on the currently active `.clproj` module:
 
 ```bash
 cl-tool project list
-cl-tool project activate /home/mem/Desktop/cl/projects/myfirstgame.clproj
+./cl-tool project activate projects/myfirstgame.clproj
 cl-tool project create mymod --title "My Custom RPG" --author "Me"
 cl-tool project validate
 cl-tool project search "signet"

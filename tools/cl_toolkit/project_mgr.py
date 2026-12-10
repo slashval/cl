@@ -459,12 +459,64 @@ def list_projects():
     return items
 
 
+def _resolve_project_ref(raw_ref):
+    """Resolve a relative, local-absolute, or cross-machine project path to an existing .clproj file."""
+    ref = (raw_ref or "").strip()
+    if not ref:
+        return None
+    if os.path.isabs(ref):
+        if os.path.exists(ref):
+            return os.path.abspath(ref)
+        # Recover gracefully if .active_project holds an absolute path from another laptop
+        alt = os.path.join(PROJECTS_DIR, os.path.basename(ref))
+        if os.path.exists(alt):
+            return os.path.abspath(alt)
+        return None
+    joined = os.path.abspath(os.path.join(ROOT_DIR, ref))
+    if os.path.exists(joined):
+        return joined
+    alt = os.path.join(PROJECTS_DIR, os.path.basename(ref))
+    return os.path.abspath(alt) if os.path.exists(alt) else None
+
+
+def _write_active_project(proj_path):
+    """Persist active project path relative to ROOT_DIR so it stays portable across machines."""
+    os.makedirs(PROJECTS_DIR, exist_ok=True)
+    rel = os.path.relpath(os.path.abspath(proj_path), ROOT_DIR)
+    with open(ACTIVE_PROJ_FILE, "w", encoding="utf-8") as f:
+        f.write(rel + "\n")
+
+
+def _copy_case_clean(src, dst_dir, fn):
+    """Copy src into dst_dir/fn after removing any case-variant duplicate filename."""
+    fn_low = fn.lower()
+    if os.path.isdir(dst_dir):
+        for existing in os.listdir(dst_dir):
+            if existing.lower() == fn_low and existing != fn:
+                ep = os.path.join(dst_dir, existing)
+                if os.path.isfile(ep):
+                    os.remove(ep)
+    shutil.copy2(src, os.path.join(dst_dir, fn))
+
+
 def get_active_project_path():
     if os.path.exists(ACTIVE_PROJ_FILE):
         with open(ACTIVE_PROJ_FILE, "r", encoding="utf-8") as f:
-            p = f.read().strip()
-        if p and os.path.exists(p):
-            return p
+            raw = f.read().strip()
+        resolved = _resolve_project_ref(raw)
+        if resolved:
+            return resolved
+    # Infer active project from currently staged runtime override/project_config.json if present
+    if os.path.exists(PROJECT_CFG_OVERRIDE):
+        try:
+            with open(PROJECT_CFG_OVERRIDE, "r", encoding="utf-8") as f:
+                pid = (json.load(f).get("id") or "").strip()
+            if pid:
+                cand = os.path.join(PROJECTS_DIR, f"{pid}.clproj")
+                if os.path.exists(cand):
+                    return os.path.abspath(cand)
+        except Exception:
+            pass
     default = os.path.join(PROJECTS_DIR, "myfirstgame.clproj")
     if os.path.exists(default):
         return default
@@ -574,8 +626,7 @@ def save_project(data, proj_path=None, sync_assets=True, activate=True, update_s
     update_gemrb_cfg(data)
 
     if activate:
-        with open(ACTIVE_PROJ_FILE, "w", encoding="utf-8") as f:
-            f.write(p)
+        _write_active_project(p)
         eng = data.get("engine", {})
         if update_start_tables and eng.get("start_area"):
             _write_area_startup_tables(OVERRIDE_DIR, eng["start_area"], eng.get("start_x", 400), eng.get("start_y", 400))
@@ -583,8 +634,43 @@ def save_project(data, proj_path=None, sync_assets=True, activate=True, update_s
     return p
 
 
-def update_gemrb_cfg(data):
-    """Update GemRB.cfg dynamically from the active project manifest."""
+def _default_gemrb_cfg_lines():
+    return [
+        "# Supernatural: Chrome Lamented - GemRB Dev Configuration\n",
+        "GameType = demo\n",
+        "GameName = Supernatural: Chrome Lamented\n",
+        "\n",
+        "# Video\n",
+        "Width = 800\n",
+        "Height = 600\n",
+        "Bpp = 32\n",
+        "Fullscreen = 0\n",
+        "TooltipDelay = 500\n",
+        "\n",
+        "# Audio\n",
+        "AudioDriver = openal\n",
+        "\n",
+        "# Development shortcuts\n",
+        "SkipIntroVideos = 1\n",
+        "EnableCheatKeys = 1\n",
+        "Logging = 1\n",
+        "CaseSensitive = 1\n",
+        "\n",
+        "# Paths\n",
+        f"GamePath = {GAME_DIR}\n",
+        f"GemRBPath = {os.path.join(ROOT_DIR, 'gemrb_data')}\n",
+        f"GUIScriptsPath = {os.path.join(ROOT_DIR, 'gemrb_data')}\n",
+        f"PluginsPath = {os.path.join(ROOT_DIR, 'engine', 'build', 'gemrb', 'plugins')}\n",
+        f"SavePath = {os.path.join(GAME_DIR, 'saves')}\n",
+        f"CachePath = {os.path.join(GAME_DIR, 'cache')}\n",
+        f"CustomFontPath = {OVERRIDE_DIR}\n",
+    ]
+
+
+def update_gemrb_cfg(data=None):
+    """Create or update GemRB.cfg dynamically from ROOT_DIR and the active project manifest."""
+    if data is None:
+        data, _ = load_project()
     eng = data.get("engine", {})
     title = data.get("title", "Chrome Tools Module")
     width = int(eng.get("width", 800))
@@ -592,10 +678,11 @@ def update_gemrb_cfg(data):
     fullscreen = 1 if eng.get("fullscreen", False) else 0
     skip_intro = 1 if eng.get("skip_title", False) else 0
 
-    if not os.path.exists(GEMRB_CFG_PATH):
-        return
-    with open(GEMRB_CFG_PATH, "r", encoding="utf-8") as f:
-        lines = f.readlines()
+    if os.path.exists(GEMRB_CFG_PATH):
+        with open(GEMRB_CFG_PATH, "r", encoding="utf-8") as f:
+            lines = f.readlines()
+    else:
+        lines = _default_gemrb_cfg_lines()
 
     replacements = {
         "GameName": title,
@@ -603,6 +690,13 @@ def update_gemrb_cfg(data):
         "Height": str(height),
         "Fullscreen": str(fullscreen),
         "SkipIntroVideos": str(skip_intro),
+        "GamePath": GAME_DIR,
+        "GemRBPath": os.path.join(ROOT_DIR, "gemrb_data"),
+        "GUIScriptsPath": os.path.join(ROOT_DIR, "gemrb_data"),
+        "PluginsPath": os.path.join(ROOT_DIR, "engine", "build", "gemrb", "plugins"),
+        "SavePath": os.path.join(GAME_DIR, "saves"),
+        "CachePath": os.path.join(GAME_DIR, "cache"),
+        "CustomFontPath": OVERRIDE_DIR,
     }
     out = []
     seen = set()
@@ -619,6 +713,28 @@ def update_gemrb_cfg(data):
             out.append(f"{k} = {v}\n")
     with open(GEMRB_CFG_PATH, "w", encoding="utf-8") as f:
         f.writelines(out)
+
+
+def ensure_runtime_ready():
+    """Ensure local GemRB.cfg, runtime dirs, and baseline cursor/engine assets are present for this machine."""
+    os.makedirs(os.path.join(GAME_DIR, "saves"), exist_ok=True)
+    os.makedirs(os.path.join(GAME_DIR, "cache"), exist_ok=True)
+    os.makedirs(OVERRIDE_DIR, exist_ok=True)
+
+    # Restore any missing baseline files (e.g. cursors, gemrb.ini, core tables) without overwriting active edits
+    base_ovr = os.path.join(ENGINE_BASE_DIR, "override")
+    existing_lower = {fn.lower() for fn in os.listdir(OVERRIDE_DIR) if os.path.isfile(os.path.join(OVERRIDE_DIR, fn))}
+    if os.path.isdir(base_ovr):
+        for fn in os.listdir(base_ovr):
+            sp = os.path.join(base_ovr, fn)
+            if os.path.isfile(sp) and fn.lower() not in existing_lower:
+                shutil.copy2(sp, os.path.join(OVERRIDE_DIR, fn))
+
+    data, p = load_project()
+    if p and os.path.exists(p) and not os.path.exists(ACTIVE_PROJ_FILE):
+        _write_active_project(p)
+    update_gemrb_cfg(data)
+    return GEMRB_CFG_PATH
 
 
 def activate_project(proj_path, save_previous=False):
@@ -650,7 +766,7 @@ def activate_project(proj_path, save_previous=False):
         for fn in os.listdir(base_ovr):
             src = os.path.join(base_ovr, fn)
             if os.path.isfile(src):
-                shutil.copy2(src, os.path.join(OVERRIDE_DIR, fn))
+                _copy_case_clean(src, OVERRIDE_DIR, fn)
     base_tlk = os.path.join(ENGINE_BASE_DIR, "dialog.tlk")
     if os.path.exists(base_tlk):
         shutil.copy2(base_tlk, TLK_PATH)
@@ -663,9 +779,9 @@ def activate_project(proj_path, save_previous=False):
                 for sfn in os.listdir(src):
                     sp = os.path.join(src, sfn)
                     if os.path.isfile(sp):
-                        shutil.copy2(sp, os.path.join(SOURCE_DIR, sfn))
+                        _copy_case_clean(sp, SOURCE_DIR, sfn)
             elif os.path.isfile(src):
-                shutil.copy2(src, os.path.join(OVERRIDE_DIR, fn))
+                _copy_case_clean(src, OVERRIDE_DIR, fn)
     if os.path.exists(proj_tlk):
         shutil.copy2(proj_tlk, TLK_PATH)
 
@@ -678,8 +794,7 @@ def activate_project(proj_path, save_previous=False):
         update_worldmap_start_area(os.path.join(OVERRIDE_DIR, "worldmap.wmp"), eng["start_area"])
     update_gemrb_cfg(data)
 
-    with open(ACTIVE_PROJ_FILE, "w", encoding="utf-8") as f:
-        f.write(os.path.abspath(p))
+    _write_active_project(p)
 
     key_cnt, _ = rebuild_key()
     return {"project": data, "path": p, "key_count": key_cnt}
@@ -966,3 +1081,13 @@ def compile_all_module():
         "key_count": key_cnt,
         "errors": errors,
     }
+
+
+if __name__ == "__main__":
+    import argparse
+    parser = argparse.ArgumentParser(description="Project manager runtime helpers")
+    parser.add_argument("--sync-config", action="store_true", help="Generate/refresh GemRB.cfg, runtime dirs, and baseline assets for this workspace")
+    args = parser.parse_args()
+    if args.sync_config:
+        cfg_path = ensure_runtime_ready()
+        print(cfg_path)
