@@ -13,9 +13,12 @@ build.ninja
 .ninja_deps
 .ninja_log
 
-# User projects & personal game files
-projects/
-game/
+# User projects & personal game files (runtime caches/logs still ignored)
+game/cache/
+game/GemRB.log
+game/gemrb_console.txt
+game/gemrb_path.txt
+game/.undo_history/
 
 # Local runtime config & logs
 GemRB.cfg

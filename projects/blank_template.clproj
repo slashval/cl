@@ -1,0 +1,101 @@
+{
+  "schema_version": 1,
+  "id": "blank_template",
+  "title": "Blank Template",
+  "subtitle": "Clean Modular Infinity Engine Starter",
+  "author": "Template",
+  "version": "1.0.0",
+  "engine": {
+    "width": 800,
+    "height": 600,
+    "fullscreen": false,
+    "skip_title": false,
+    "theme_music": "theme.mus",
+    "start_area": "AR0001",
+    "start_x": 640,
+    "start_y": 480
+  },
+  "title_screen": {
+    "background": "startwin",
+    "new_game_label": "New Game",
+    "allow_custom_name": true,
+    "default_name": "Adventurer",
+    "guide_title": "Blank Template \u2014 Module Guide",
+    "guide_text": "Welcome to Blank Template.\nUse WORLD VIEW to explore areas and open DIALOG VIEW to test scenes."
+  },
+  "options_defaults": {
+    "difficulty": 2,
+    "subtitles": true,
+    "mouse_scroll": 36,
+    "tooltip_delay": 500,
+    "brightness": 20,
+    "contrast": 1,
+    "audio_enabled": true
+  },
+  "party": [
+    {
+      "slot": 1,
+      "cre": "protagon",
+      "name": "Adventurer",
+      "sound": "male001",
+      "str": 14,
+      "portrait": "portr1L"
+    }
+  ],
+  "variables": [
+    {
+      "name": "HEALTH",
+      "label": "Health",
+      "initial": 100,
+      "min": 0,
+      "max": 100
+    },
+    {
+      "name": "PROGRESS",
+      "label": "Progress",
+      "initial": 0,
+      "min": 0,
+      "max": 100
+    }
+  ],
+  "world_view": {
+    "banner": "Blank Template // WORLD VIEW (AR0001)",
+    "hud_plate": "purple",
+    "primary_portrait": "portr1L",
+    "gauges": [
+      "HEALTH",
+      "PROGRESS"
+    ],
+    "action_label": "Dialog View"
+  },
+  "dialog_view": {
+    "dialog_mode": "classic",
+    "title": "Blank Template \u2014 DIALOG VIEW",
+    "scene_plate": "dlgscene",
+    "window": {
+      "center_on_screen": true,
+      "x": 60,
+      "y": 16,
+      "w": 720,
+      "h": 420,
+      "bg_r": 12,
+      "bg_g": 16,
+      "bg_b": 22,
+      "bg_a": 244,
+      "speaker_r": 255,
+      "speaker_g": 220,
+      "speaker_b": 120,
+      "text_r": 232,
+      "text_g": 238,
+      "text_b": 246
+    },
+    "flags": {
+      "show_scene_plate": true,
+      "show_npc_portrait": true,
+      "show_speaker_name": true,
+      "show_hud_gauges": true,
+      "dim_background": true,
+      "allow_esc_close": true
+    }
+  }
+}

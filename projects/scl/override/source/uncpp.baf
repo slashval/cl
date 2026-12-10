@@ -1,0 +1,9 @@
+// NPC / Actor Behavior Script Template
+IF
+	See(Player1)
+	Global("uncpp_seen","GLOBAL",0)
+THEN
+	RESPONSE #100
+		SetGlobal("uncpp_seen","GLOBAL",1)
+		RandomTurn()
+END

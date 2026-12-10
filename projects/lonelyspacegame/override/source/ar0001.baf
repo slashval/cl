@@ -1,0 +1,6 @@
+IF
+	OnCreation()
+THEN
+	RESPONSE #100
+		SetGlobal("MODULE_INIT","GLOBAL",1)
+END

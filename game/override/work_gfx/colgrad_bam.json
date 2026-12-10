@@ -1,0 +1,29 @@
+{
+  "cell_w": 32,
+  "cell_h": 32,
+  "cols": 1,
+  "rows": 1,
+  "trans_idx": 0,
+  "frames": [
+    {
+      "w": 32,
+      "h": 32,
+      "cx": 0,
+      "cy": 0
+    }
+  ],
+  "cycles": [
+    {
+      "count": 1,
+      "first": 0
+    },
+    {
+      "count": 1,
+      "first": 1
+    },
+    {
+      "count": 1,
+      "first": 2
+    }
+  ]
+}
