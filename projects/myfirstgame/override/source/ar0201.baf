@@ -1,7 +1,0 @@
-// Sunken Vault Area Script
-IF
-	OnCreation()
-THEN
-	RESPONSE #100
-		SetGlobal("VAULT_DISCOVERED","GLOBAL",1)
-END
