@@ -21,7 +21,6 @@ game/gemrb_path.txt
 game/.undo_history/
 
 # Local runtime config & logs
-GemRB.cfg
 *.log
 *.tmp
 *.bak
