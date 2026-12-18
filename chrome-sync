@@ -15,15 +15,18 @@ if ! git -C "${ROOT_DIR}" remote get-url origin >/dev/null 2>&1; then
     exit 0
 fi
 
-case "${MODE}" in
+case "${MODE#--}" in
     pull)
         echo "Checking for updates from GitHub..."
+        # game/chitin.key is auto-generated; clear local index diffs so pulls fast-forward cleanly
+        git -C "${ROOT_DIR}" checkout -- game/chitin.key 2>/dev/null || true
         if ! git -C "${ROOT_DIR}" pull --ff-only; then
             echo "Pull could not fast-forward cleanly. Check 'git status' or commit/push local project edits first." >&2
             exit 1
         fi
         if command -v python3 >/dev/null 2>&1; then
             PYTHONPATH="${ROOT_DIR}/tools" python3 -m cl_toolkit.project_mgr --sync-config >/dev/null || true
+            PYTHONPATH="${ROOT_DIR}/tools" python3 -c "from cl_toolkit.key_mgr import rebuild_key; rebuild_key()" >/dev/null || true
         fi
         ;;
     push)
