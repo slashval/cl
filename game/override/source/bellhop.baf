@@ -1,0 +1,9 @@
+// NPC / Actor Behavior Script Template
+IF
+	See(Player1)
+	Global("bellhop_seen","GLOBAL",0)
+THEN
+	RESPONSE #100
+		SetGlobal("bellhop_seen","GLOBAL",1)
+		RandomTurn()
+END

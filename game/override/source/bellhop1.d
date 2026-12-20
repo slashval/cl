@@ -9,5 +9,5 @@ END
 
 IF ~~ THEN BEGIN 1
   SAY #165 /* ~"Uh, it's right in front of you"~ */
-  IF ~~ THEN REPLY #166 /* ~Goodbye.~ */ EXIT
+  IF ~~ THEN REPLY #166 /* ~Goodbye.~ */ JOURNAL #168 EXIT
 END
